@@ -1,0 +1,72 @@
+rules_version = '2';
+
+// La Senda · quién puede entrar
+// - ADMINISTRADORES (tú y Lorena): leen y escriben todo. Se escriben AQUÍ, a mano, en minúsculas.
+// - INVITADOS (familia): solo miran. La lista la gestionas desde la app, en Ajustes › Invitados.
+// - TANIA: escribe en su libreta y mira lo de la familia. Su correo se pone desde la app, en Ajustes › Tania.
+// - Cualquier otra cuenta: no ve nada.
+// Después de cambiar algo aquí, pulsa «Publicar» en la consola de Firebase.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function admin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in [
+          'microtono.juanjo@gmail.com',
+          'lorena.gargallo@gmail.com'
+        ];
+    }
+
+    function invitado(familia) {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/acceso/$(familia))
+        && request.auth.token.email.lower() in get(/databases/$(database)/documents/acceso/$(familia)).data.get('invitados', []);
+    }
+
+    function tania(familia) {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/acceso/$(familia))
+        && request.auth.token.email.lower() == get(/databases/$(database)/documents/acceso/$(familia)).data.get('tania', '');
+    }
+
+    function deLaFamilia(f) {
+      return admin() || invitado(f) || tania(f);
+    }
+
+    // Lista de invitados y correo de Tania: la ven los de la familia; solo la cambian los administradores
+    match /acceso/{familia} {
+      allow read: if deLaFamilia(familia);
+      allow write: if admin();
+    }
+
+    // Datos de la familia
+    match /familias/{familia} {
+      allow read: if deLaFamilia(familia);
+      allow write: if admin();
+
+      match /{coleccion}/{doc} {
+        allow read: if deLaFamilia(familia);
+        allow write: if admin();
+      }
+
+      // Libreta de Tania: la escriben ella y los administradores
+      match /libretas/{quien} {
+        allow read: if deLaFamilia(familia);
+        allow write: if admin() || (quien == 'tania' && tania(familia));
+
+        match /{coleccion}/{doc} {
+          allow read: if deLaFamilia(familia);
+          allow write: if admin() || (quien == 'tania' && tania(familia));
+        }
+      }
+    }
+
+    // Todo lo demás, cerrado.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

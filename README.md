@@ -1,0 +1,439 @@
+# La Senda 🥾
+
+El viaje de papá, con la Compañía: Lucía, Mar y Lorena.
+
+Una web instalable (PWA) que funciona en el Android y en el ordenador. Sin Firebase funciona en **modo prueba** (los datos se quedan en cada dispositivo). Con Firebase, los datos se comparten entre tu móvil, el móvil de Lorena y el ordenador de casa.
+
+## Qué hay dentro
+
+| Quién | Qué ve |
+| --- | --- |
+| 🥾 Papá (Caminante) | Lectura del día (59 píldoras), «Tu informe de hoy» con datos personales, misiones diarias, jefe semanal, racha, 493 logros en 37 familias y 5 rutas (El viaje del Anillo, Paseo por el Sistema Solar, Odisea Esperanza, La Senda del Portador, Camino de Santiago) con 130 curiosidades que se desbloquean caminando, y un paisaje ilustrado distinto en cada parada (23 biomas: comarca, bosques, ciénagas, cumbres nevadas, minas, tierras de ceniza, espacio, nave…). Hoy (sin cerveza, km, Forja, comida y platos, espalda, medidas privadas), Viaje con mapa, Forja con 7 sesiones, plan semanal y 35 ejercicios con figura animada, Cocina (recetario de 47 recetas con productos de supermercado, explicación de por qué sienta bien cada combinación, favoritas, sugerencias «Para ti», modo cocinar con todos los pasos a la vista y compra por pasillos; batch cooking de domingo con 44 planes (de temporada, pescado, colesterol, sin carne, cocinas del mundo, en familia…) y 82 elaboraciones con productos de Mercadona y Consum, creador «Crea tu batch», orden de cocina automático y botón para añadir todo a la lista de la compra; lista de la compra unificada (recetas + batch + a mano, por pasillos, copiable a WhatsApp); verduras y fruta de temporada en color; diccionario de 36 términos enlazados en toda la app; tu semana en verduras, legumbres, pescado y procesados; colección y fichas de 26 verduras; Escuela del colesterol con 10 lecciones; recetas y lista de la compra), Cofre de sorpresas |
+| 🦄 Lucía · 🐬 Mar (Exploradoras) | Cómo va papá, sellar su día, crear pegatinas, dibujos, mensajes, notas de voz, fotos, canciones, medallas, retos y rutas |
+| 🛡️ Lorena (Guardiana) | Revisa y aprueba medallas, rutas, retos, fotos y canciones; también puede crear y sellar; puede cambiar su clave |
+
+Lucía y Mar entran sin clave. Lorena tiene una clave de 4 números: la inventa la primera vez que toca su perfil y, si la olvida, papá puede borrarla en ⚙️ Ajustes.
+
+## Probarla ya en tu ordenador
+
+Abre una terminal en esta carpeta y ejecuta:
+
+```bash
+python3 -m http.server 8000
+```
+
+y entra en http://localhost:8000. En ⚙️ Ajustes → «Cargar datos de ejemplo» puedes ver cómo queda con datos.
+
+## Ponerla en marcha de verdad (unos 20 minutos)
+
+### 1. Firebase
+
+1. Entra en https://console.firebase.google.com y crea un proyecto (por ejemplo `la-senda`). Google Analytics no hace falta.
+2. **Authentication** → Empezar → activa **Google** y **Correo electrónico/contraseña**.
+   - En la pestaña *Users* crea la **cuenta familiar** (un correo y contraseña) para el móvil de Lorena y el ordenador de casa.
+3. **Firestore Database** → Crear base de datos → modo producción → ubicación `europe-west` (por ejemplo `eur3`).
+4. En **Firestore → Reglas**, pega el contenido de `firestore.rules`, cambia los dos correos por el tuyo y el de la cuenta familiar, y pulsa **Publicar**.
+5. **Configuración del proyecto** (⚙️) → *Tus apps* → icono web `</>` → registra la app → copia el objeto `firebaseConfig` y pégalo en `firebase-config.js`.
+
+### 2. GitHub Pages
+
+1. Crea un repositorio en GitHub (puede ser privado si tienes plan que lo permita; si no, público: la seguridad la ponen las reglas de Firestore, no el código).
+2. Sube todos estos archivos a la raíz del repositorio.
+3. *Settings* → *Pages* → *Deploy from a branch* → rama `main`, carpeta `/ (root)`.
+4. En unos minutos tendrás la web en `https://TU_USUARIO.github.io/NOMBRE_REPO/`.
+5. Vuelve a Firebase → **Authentication → Configuración → Dominios autorizados** y añade `TU_USUARIO.github.io`.
+
+### 3. Instalar en los móviles
+
+- Abre la web en Chrome del Android → menú ⋮ → **Añadir a pantalla de inicio** / **Instalar aplicación**.
+- Tú entras con tu Google; en el móvil de Lorena y en el ordenador se entra con la cuenta familiar.
+
+## Cómo se cuentan los kilómetros
+
+Km del día = pasos del móvil × largo del paso (0,72 m por defecto, ajustable) + km de la cinta si no llevabas el móvil encima. Los pasos se leen en Google Fit o Samsung Health; la lectura automática llegará en la fase 3 con una app Android.
+
+## Puntos (XP)
+
+| Qué | XP |
+| --- | --- |
+| Cada km | 10 |
+| Sesiones de la Forja | 25 a 60 según la sesión |
+| Cada casilla de comida (5 de 5: +25 extra) | 5 |
+| Día sin cerveza | 20 |
+| Sello Épico / Bien / Ánimo | 30 / 15 / 10 |
+| Medalla de la Compañía | 50 |
+| Reto conseguido | 40 |
+| Cualquier otra sorpresa recibida | 5 |
+
+## Notas
+
+- Las fotos, dibujos y notas de voz se guardan comprimidos dentro de Firestore (sin Cloud Storage, que ya no es gratuito). Una nota de voz dura como máximo 30 segundos.
+- Cuando cambies archivos, sube el número de `VERSION` en `sw.js` para que los móviles cojan la versión nueva.
+- ⚙️ Ajustes → «Descargar copia» guarda una copia de seguridad en JSON.
+
+
+## Novedades v9
+- **Hoy**: pestañas «Retos del día» y «Retos de la semana», cada una con su informe; «Comer bien» orientado al colesterol con un reto de comida diario (y novedades de vez en cuando); lectura del día.
+- **Lecturas**: 101 lecturas y 18 documentos de referencia (OMS, AESAN, ACSM 2026, Cochrane, guía europea de dislipemias 2025, PREDIMED…) resumidos en Cocina → Aprende.
+- **Viaje**: cómputo global arriba, botones de Otras aventuras, Logros y Personaje; ubicación con pestañas (Historia, Pergaminos, Lo que viene); jefe y compañeros; Mapa y Diario como pestañas; logros en forma de colecciones con medallas.
+- **Forja**: tu semana con control y «gremios» por tipo de ejercicio, espalda y medidas, «Hoy te toca» con los ejercicios en orden, y botones para Sesiones y Biblioteca.
+- **Cocina**: Mi semana primero, con metas de la AESAN, lo que te falta y recetas para completarlo; Verduras (31) y Frutas (24) con fichas coloreadas por temporada.
+
+## Novedades v10
+- Tres disciplinas con nivel, títulos, XP y logros propios: 🗺️ Viaje, 💪 Forja y 🥗 Cocina (que incluye la sobriedad). En Hoy, nivel global con los tres marcadores.
+- Cada XP va a su disciplina: km y jefes a Viaje; sesiones, espalda y fuerza a Forja; comida, recetas, batch y días sin cerveza a Cocina; lecturas según su tema.
+- 9 colecciones de logros nuevas (series, semanas y minutos de fuerza, días de Forja, Botón de 10 minutos, gremios, frutas, retos de comida y retos semanales).
+
+## Novedades v12 · estilo «Cuaderno de aventuras»
+- Pergamino, tinta y lacre en toda la app, también en el Rincón de Lucía y Mar.
+- Tipografías Cardo y Crimson Text incluidas en `fonts/` (licencia SIL Open Font License), funcionan sin conexión.
+- Iconos propios en `js/iconos.js`, siluetas de tinta en estilo juego de rol. Sustituyen a los emojis en navegación, títulos, pestañas y botones; la comida mantiene sus emojis. Se pueden cambiar por los de game-icons.net (CC BY 3.0) usando los mismos nombres.
+- Color por disciplina: verde Viaje, lacre Forja, ocre Cocina. La tarjeta principal de cada pestaña lleva marco doble y cinta.
+- En PC (más de 1.000 px): menú lateral y contenido en dos columnas.
+- Icono de la app nuevo: sello de lacre con una bota.
+
+## Novedades v14 · Taller de pegatinas y Forja de medallas
+- **Taller de pegatinas por capas** (`js/taller.js`): dibujo (35, en Mazmorra, Aventura, Bestiario, Despensa, Bosque y Cielo), forma troquelada, color de acuarela, accesorio (corona, gorro de mago, gafas de sabio, monóculo, casco vikingo, capa, espada…), palabra en cinta de lacre y acabado (papel, barniz, polvo de hada, mithril). Botón «Sorpréndeme».
+- **Piezas que se desbloquean** con lo que consigue papá: troll (primer jefe), castillo, cohete (nivel 5), planeta (50 logros), dragón (100 km), corona, espada, capa.
+- **Estilo cuaderno**: todo pasa por el mismo trazo de tinta y paleta de acuarela sobre pergamino; las pegatinas y medallas antiguas se redibujan solas con el nuevo estilo.
+- **Forja de medallas**: forma (redonda, estrella, escudo, hexágono, con alas, corazón), metal (bronce, plata, oro, mithril), cinta de dos colores, símbolo grabado y nombre grabado en el canto.
+- **Medallas con condición**: «se la doy ya» o que papá la gane (km, días sin cerveza, sesiones de Forja, fruta, verdura, legumbre, pescado, 7.000 pasos, días 5/5, lecturas). Cuenta desde el día en que se forja. +50 XP solo al ganarla, con **ceremonia**.
+- **Cofre**: «Medallas en juego» con su barra, **Vitrina de la Compañía** en baldas y **Álbum de pegatinas** por meses. Las niñas también ven la vitrina y el álbum en su inicio.
+
+## Novedades v15 · Misiones y Taller de arte
+- **Retos como cartas de misión**, con símbolo grabado, dificultad (1 a 3 espadas: +40/+60/+80 XP), plazo y premio opcional («Te forjo una medalla», «Elijo yo la peli»…).
+- **Tres clases de reto**:
+  - *Se mide solo*: km, pasos, fruta, verdura, legumbre, pescado, Forja, días sin cerveza, lecturas o días 5/5. La app lo comprueba sola dentro del plazo.
+  - *Reto loco*: papá dice «¡hecho!» y la niña que lo mandó pone el sello.
+  - *En familia*: una misión para hacer todos juntos, que también se cierra con el sello de quien la mandó.
+- **28 ideas para tocar** sin tener que escribir, y un **dado de retos**.
+- **Sin castigo**: si el plazo vence, el reto «se escapa» y se puede intentar otra vez.
+- **Carta sellada** cuando se cumple un reto, con recordatorio del premio.
+- **Retos en el Cofre**: sección «Misiones de la Compañía».
+- **Taller de arte** (`js/arte.js`), con tres puertas:
+  - *Colorear lámina*: 35 láminas y bote de relleno que respeta la tinta.
+  - *Montar una escena*: 7 fondos y personajes para arrastrar, agrandar, girar y voltear, entre ellos papá, mamá, Lucía y Mar.
+  - *Dibujo libre*: trazo suavizado, espejo, lápiz, rotulador, acuarela, arcoíris, purpurina, sellos, bote, goma y papel pergamino.
+  - En los tres modos se puede deshacer y rehacer.
+- **2 obras por semana** para Lucía y Mar, guardadas comprimidas en WebP de unos 40 KB.
+- **Galería de la Compañía** en el Cofre: cada obra en su marco y con su título, sin agrupar por autora.
+- **Corrección**: se ve el icono en los botones verdes, que antes desaparecía.
+
+## Novedades v16 · El camino a plumilla
+- **Crónicas del camino** (`js/cronica.js`), escritas por **Tobías Hojarrasca**, un cronista hobbit inventado para la app.
+  - 73 notas ligadas a los km del tramo Bolsón Cerrado → Rivendel, más 30 notas «de alforja» para los días sin novedad.
+  - Temas: el camino, lugares, pueblos, historias antiguas, palabras élficas, bestiario, la vida de Tolkien, cocina enlazada con el Recetario, y «Tú y Frodo», que compara tus días con los suyos.
+  - Todo está escrito con palabras propias, sin copiar texto de los libros, y con los nombres de la traducción de Minotauro.
+  - +3 XP de Viaje por nota leída.
+  - Tobías deja cada día un comentario sobre tu progreso.
+- **Escenas redibujadas** en tinta y acuarela para las 12 primeras paradas, con papá en versión mona.
+- **Mapa a plumilla de Eriador**: ríos, bosques, túmulos, colinas y Montañas Nubladas, con lo no explorado velado, deslizable y centrado en tu posición.
+- **Tira del tramo**: los lugares entre parada y parada, con papá caminando y Lucía y Mar detrás.
+- **Jefes ilustrados**: troll, huargo, araña, demonio de fuego, el Ojo y dragón.
+- **Pasaporte**: un sello de tinta con nombre y fecha por cada lugar alcanzado.
+- **Tobías** también está disponible como pegatina y como personaje de escena.
+
+## Novedades v17 · De Rivendel al Puente de Khazad-dûm
+- **Crónica, segundo tramo** (km 736–1255): 49 notas nuevas de Tobías.
+  - El Concilio de Elrond y la Compañía de los Nueve.
+  - Andúril, Legolas y Gimli, Arwen, los crebain.
+  - Acebeda y los herreros de Eregion, la tormenta de Caradhras y los huargos.
+  - Las Puertas de Durin y el ithildin, el Guardián del Agua, Bill el poney.
+  - Khazad-dûm, Durin, la tumba de Balin y el Puente.
+- **«Tú y Frodo» cuenta desde Rivendel**, con las fechas de los apéndices: 25 dic, 8 ene, 11-12 ene, 13 ene y 15 ene.
+- **10 notas de alforja nuevas**: las Cartas de Papá Noel, Roverandom, el mapa de Christopher, Rayner Unwin, los nombres de Gandalf y Saruman, entre otras.
+- **Mapa a plumilla ampliado al sur**: Acebeda con acebos y ruinas, Caradhras, el lago de la Puerta, Khazad-dûm y el camino hacia Lothlórien.
+- **5 escenas nuevas**: Acebeda, Caradhras, las Puertas de Durin, Moria y el Puente.
+
+## Novedades v18 · Forja 2: rodilla, gomas y Campaña
+Pensada para protrusión lumbar, menisco degenerativo en la rodilla derecha y sobrepeso: sin impactos, sin sentadilla profunda, sin arrodillarse sin cojín y sin flexión lumbar cargada.
+- **Estado de la armadura**: dolor de rodilla y espalda de 0 a 10 con semáforo (0-2 verde, 3-5 ámbar, 6+ rojo).
+  - En ámbar, la sesión cambia los ejercicios que más cargan esa zona y se hace en versión suave.
+  - En rojo, se propone una sesión de rescate (de rodilla o de espalda).
+- **La Campaña**: 12 semanas en tres actos (Cimientos, Las gomas, El temple), con una semana de descarga cada cuatro y temporadas que se repiten.
+- **Sesiones nuevas**: Taller de la rodilla, Fuerza con gomas, Rescate de rodilla y Rescate de espalda. Las de siempre están revisadas.
+- **21 ejercicios nuevos**:
+  - Rodilla: cuádriceps con toalla, extensión sobre rollo, elevación de pierna recta, extensión sentado, rodilla atrás con goma, elevación lateral, equilibrio.
+  - Piernas: silla alta, sentarse lento, sentadilla alta en pared.
+  - Gomas: remo, press, jalón, curl, puente con goma.
+  - Otros: flexiones en encimera, bird-dog de pie, descanso con piernas en la silla, esfinge, extensión de pie, balanceo de rodillas, flexor de pie, marcha sentado.
+- **Banderas de seguridad** en todos los ejercicios (rodilla y espalda: ok, cuidado o evitar) y un **arco de la rodilla** en las figuras: verde hasta donde se dobla, rojo lo que no conviene.
+- **Árbol de talentos**: seis ramas (rodilla, piernas, cadera, empuje, tirón y núcleo). Las sesiones usan tu nivel. Para subir hacen falta 3 sesiones sin días en rojo; también se puede bajar.
+- **Hoja de personaje y Prueba del Gremio** cada 4 semanas: silla en 30 s, plancha lateral, flexiones en pared, equilibrio y marcha de 2 min. +60 XP.
+- **Hechizos de bolsillo**: 6 mini rutinas para repartir por el día, +5 XP cada una (máximo 6 al día).
+- **Voz** que anuncia cada ejercicio y la cuenta atrás (Web Speech, sin internet).
+- **Informe para el fisio** imprimible, siempre opcional.
+- **7 lecturas nuevas con fuentes**: Kise 2016 (BMJ), OMS 2020, Lopes 2019, Binmahfoz 2025 y el protocolo de Mass General Brigham.
+- **Figuras redibujadas** en tinta del cuaderno.
+
+## Novedades v19 · La Forja a tu manera
+- **Versiones que rotan**: cada sesión tiene versiones A, B y C. Los huecos del árbol alternan tu nivel con el anterior, los ejercicios fijos tienen alternativas equivalentes y cambian cada semana.
+- **4 sesiones nuevas**: Ronda de la terraza, Circuito cinta y gomas, Exprés de 7 minutos y Asalto al jefe. El Asalto le quita 40 de vida extra al jefe del Viaje.
+- **Duración** corta, normal o larga (con 2.ª vuelta) para cualquier sesión.
+- **Ajustar antes de empezar**: cambiar un ejercicio (con sugerencias seguras, tus estrellas primero), quitarlo, reordenarlo o añadir otros, y guardar el resultado como sesión propia.
+- **«Hoy prefiero…»**: eliges otra sesión para hoy y la Campaña se recoloca. Si ya hiciste la del día durante la semana, te propone la siguiente pendiente y muestra lo que te queda.
+- **Sesiones propias**: un taller para crearlas, editarlas y borrarlas. Cuentan igual para XP, gremios, misiones y jefes, y la armadura también las adapta.
+- **Avisos, nunca bloqueos**: si eliges algo marcado «evitar», la app te lo explica y decides tú.
+- **Actividades estrella** (★), con motivo: «me aprovecha», «noto que avanzo» o «me sienta bien».
+  - Se marcan desde el Grimorio, durante la sesión o al terminarla.
+  - Salen más a menudo en las versiones que rotan y aparecen primero al cambiar un ejercicio.
+  - Forman tu «Sesión de mis estrellas» y tienen su lista en la Hoja de personaje.
+- **Misiones de la Forja**: 3 por semana, +40 XP cada una. Por ejemplo: fuerza, rodilla, hechizos, armadura, un ejercicio nuevo, tus sesiones, el jefe o tus estrellas.
+- Las sesiones guardan qué ejercicios se hicieron, para las misiones y para el informe.
+
+## Novedades v20 · Cocina en cuaderno
+
+- **Cabecera limpia**: fuera la tira de temporada (ya vive en Huerto). Las 6 subpestañas caben en una fila deslizable y la lista de la compra es un icono.
+- **Mi plato** (nueva): raciones sin calorías con la medida más cómoda en cada caso: la proteína por **peso** (130-150 g de ave, 150-175 g de pescado), el arroz y la pasta a **puñados**, el aceite con **cuchara** y la verdura sin medir. Tienen como base las raciones de la AESAN 2022 y la guía de raciones con la mano. Incluye la proteína del día (con ejemplos en gramos), consejos para bajar poco a poco y medidas privadas: cintura/altura según NICE (meta < 90 cm), hitos del −5 % y −10 % y una zona de peso orientativa.
+- **Semana → La Cartera**: un solo marcador con las piezas que bajan el colesterol (avena, legumbre, frutos secos y soja, según la dieta Portfolio) y el resto del plato. Las sugerencias ahora son una receta por consejo.
+- **Recetario compacto**: viñetas acuareladas en lugar de bloques de color, listas por momento del día que se pliegan, filtros en una fila y «Para ti» limitado a 3. La página pasa de unos 6.200 px a unos 2.900 px.
+- **Ficha de receta**: un bloque «Tu ración» con lo que lleva cada plato y consejos para completarlo, y un bloque «Mientras cocinas» con **42 saberes** con fuente. En el modo paso a paso, cada paso trae un saber nuevo. La colección se ve en la Escuela.
+- **Batch en 4 pasos**: Plan → Compra (por pasillos) → Domingo → Táperes, con un calendario de nevera y congelador. El arroz y la pasta se cuecen al momento y hay reglas nuevas de conservación.
+- **Escuela compacta**: lecciones en casillas y 5 lecciones nuevas (la Cartera, el café y el filtro, raciones con peso y mano, el huevo y el colesterol, cocer y enfriar). La biblioteca queda plegable y filtrada a comida.
+- **Saberes por sección**: los documentos y lecturas de caminar, sueño y hábitos están en **Viaje → Saberes**, y los de músculo, espalda y rodilla en **Forja → Saberes**.
+- **14 referencias nuevas**:
+  - legumbres y LDL (CMAJ 2014)
+  - betaglucano de avena (EFSA)
+  - colesterol dietético (AHA)
+  - sal (OMS)
+  - café sin filtrar
+  - tomate y aceite (licopeno)
+  - sofrito
+  - polifenoles del aceite de oliva
+  - arroz enfriado
+  - batch cooking y seguridad
+  - cintura/altura (NICE)
+  - raciones con la mano
+  - pérdida del 5-10 % (Look AHEAD)
+  - proteína al perder peso
+- **Supermercado**: revisados los 193 ingredientes. Tres nombres ajustados a lo que hay en Mercadona y Consum (cuscús, leche de coco, salsa de soja).
+
+## Novedades v21 · Más compacto
+
+- **Viaje**: «Otras aventuras» pasa a la cabecera de la ruta y los accesos (Logros, Personaje, Pasaporte, Crónicas, Saberes) caben en una sola línea. La zona en la que estás queda más arriba.
+- **Forja**:
+  - El nuevo orden es Campaña → accesos en una línea → Misiones → Estado de la armadura → Hoy te toca → Hechizos.
+  - El informe para el fisio está ahora dentro de la armadura.
+  - Los hechizos de bolsillo se suman con un toque y se quitan con el botón −.
+- **Cocina**: las subpestañas son solapas de cuaderno rectangulares y caben todas en una línea, junto con la lista de la compra.
+
+## Novedades v22
+
+- **Recetario**: los 8 filtros (Todas, Favoritas, Sin probar, ≤ 15 min, Legumbre, Pescado, Verdura, Cenas) quedan en una cuadrícula de 4×2 que cabe en el móvil sin desplazarse hacia el lado. Los momentos del día ya se separan en las secciones plegables.
+- **Batch**: «Elegir otro batch cooking» está justo debajo del plan seleccionado, plegado, en todos los pasos. Al elegir un plan se vuelve a plegar.
+
+## Novedades v23 · Pestaña Nutrición (fase 1)
+
+- **Nueva pestaña 🧪 Nutrición**, entre Cocina y Cofre. Comparte el nivel de Cocina.
+- **Datos reales de alimentos:** `js/alimentos.js` contiene 111 alimentos de las recetas y del Huerto, con 30 nutrientes por 100 g sacados de la **tabla Ciqual 2020** (Anses), en datos abiertos. Se genera con `tools/build_alimentos.py`, que necesita el Excel de Ciqual.
+  - Si Ciqual no daba las kcal, se calculan con los factores del Reglamento UE 1169/2011 y se marcan como calculadas.
+  - Los nutrientes que faltaban se completan con una variante equivalente del mismo alimento, y queda registrado cuáles.
+  - Se han excluido valores atípicos sin confirmar: la vitamina D, el potasio y el magnesio del jurel, y el calcio de las gambas.
+- **🛡️ Escudo semanal:** una cesta de 7 cosas para músculo, tendones y menisco, columna, hueso e inflamación. Se llena sola con lo que apuntas en Hoy:
+  1. Pescado azul.
+  2. Lácteos.
+  3. Vitamina C.
+  4. Hoja verde.
+  5. Legumbre.
+  6. Frutos secos.
+  7. Paseo al sol.
+
+  Cada cosa tiene sugerencias de compra con el % que cubre una ración y un botón para añadir a la lista. Se puede marcar «lo tengo en casa». Debajo, **5 zonas del cuerpo** con las mejores fuentes de cada nutriente según Ciqual y las cantidades de referencia de la EFSA. Cada zona dice primero lo que más pesa, que casi nunca es la comida: la carga, la fuerza y el peso.
+- **🧩 Sinergias con nivel de evidencia:** 26 sinergias, cada una con una etiqueta:
+  - ❤️ beneficio demostrado
+  - 🔓 se absorbe mejor
+  - 🧩 se complementan
+  - 🔥 se conserva mejor
+  - 🔬 en investigación
+  - ⚠️ se estorban
+  - 🚫 mito
+
+  Las nuevas son:
+  - lino triturado
+  - remojo de legumbres
+  - vitamina D + calcio
+  - gelatina + vitamina C (en investigación)
+  - café con lentejas
+  - calcio de las espinacas
+  - pomelo + estatinas
+  - 3 mitos
+
+  Las recetas muestran la etiqueta de cada sinergia y enlazan a la pestaña.
+- **Enlaces desde Cocina:** la Cartera de la semana lleva al escudo y cada receta lleva a las sinergias.
+- **6 referencias nuevas:** Ciqual, valores de referencia de la EFSA, gelatina y colágeno (Shaw 2017), lino (Austria 2008), vitamina C y lesiones, e interacciones de las estatinas (Osakidetza).
+
+## Novedades v24 · Nutrición fase 2: de la información a la cocina
+
+- **Perfil de cada receta:** cada ingrediente se empareja con su alimento de la tabla y su cantidad se pasa a gramos («1 bote (400 g)» son unos 240 g escurridos, «2 dientes» son 10 g…). Con eso se calcula lo que aporta cada plato, sin contar lo que se pierde al cocinar. Solo 6 ingredientes de 47 recetas se quedan sin dato: edamame, maíz, pasas, menestra, verduras para wok y queso rallado.
+- **🧭 El camino** (en el Escudo): tres hábitos que llenan seis de las siete franjas.
+  1. Un desayuno escudo, con lácteo, vitamina C y frutos secos, usando tus recetas de desayuno.
+  2. El batch del domingo: muestra cuánto pescado azul, legumbre y hoja verde trae tu plan, y si no llega, propone planes de temporada que lo llenan, con el botón «Usar».
+  3. Un paseo de día.
+- **Recetas en cada parte de la cesta y en cada zona:** «Recetas que lo cubren» y «Recetas que más te dan».
+- **🎯 Potenciar** (solapa nueva): eliges un nutriente y salen las 8 recetas y los 8 alimentos que más aportan por plato, más consejos y sinergias para aprovecharlo.
+- **🥫 Alimentos** (solapa nueva): las 111 fichas, con buscador y categorías. Cada ficha tiene:
+  - kcal solo informativas, que nunca se suman;
+  - lo que más aporta por ración;
+  - la composición por 100 g y por ración;
+  - las vitaminas y minerales;
+  - cómo trabajarlo: preparación, combinación y qué evitar;
+  - las sinergias con su evidencia;
+  - las recetas donde aparece;
+  - los avisos: pomelo con estatinas, mercurio del atún, oxalato de las espinacas…;
+  - la fila exacta de Ciqual de la que salen los datos.
+- **En cada receta, «🛡️ Lo que te da este plato»:** qué franjas del escudo llena, las barras de nutrientes y los ingredientes con enlace a su ficha.
+- Las pipas y semillas cuentan como frutos secos.
+
+## Novedades v42 · Comprobar conexión
+
+- En Ajustes hay una tarjeta **📡 Comprobar conexión**: dice si la app está instalada, si funciona sin internet y, con un botón, prueba Firebase paso a paso (configuración, sesión, leer y escribir una nota de prueba que se borra al momento). En el móvil de Tania prueba también su libreta.
+
+## Novedades v41 · La libreta de Tania
+
+- **Tania** tiene su propio perfil (🦉) con su clave de 4 números y su libreta aparte: nivel, logros, retos, Forja, comida y cofre, sin mezclarse con los de papá.
+- **Su camino: «Los siete cursos»**. 1.400 km, 200 por curso, 47 paradas de la saga de Harry Potter con resúmenes y curiosidades (contiene todo el argumento).
+- **Su narradora: Aurelia Plumagrís**, una lechuza del correo inventada para la app: 35 cartas en el camino, 10 en la alforja y un diario cada lunes.
+- **Todo con su tema**: rangos de Hogwarts, de Quidditch y de las cocinas, jefes semanales de la saga, avatares y logros de fechas (31 de julio, 1 de septiembre, Halloween, 2 de mayo…).
+- **Su Forja**: la misma, sin impacto y cuidando la rodilla. Sin la escala de zona lumbar ni la racha de cerveza, que son de papá. Su peso es opcional y solo lo ve ella.
+- **Pegatinas de las niñas**: en «Crear» eligen «Papá» o «Tía Tania». A Tania le llega directo, sin pasar por Lorena. Si las niñas le mandan un reto, ella misma lo da por cumplido.
+- **Acceso**: papá pone el correo de Google de Tania en Ajustes › Tania. En su móvil solo ve su perfil: escribe en su libreta y mira lo de la familia sin cambiarlo. Hay que volver a pegar `firestore.rules` en Firebase.
+- La cabecera ya no corta el nivel cuando el rango es largo.
+
+## Novedades v40 · Lista para internet
+
+- **Acceso familiar**: tú y Lorena entráis con Gmail y sois administradores (se escriben en `firestore.rules`). El resto de la familia entra como **invitado de solo mirar**; los añades y quitas desde Ajustes › Invitados.
+- **Modo visita**: un invitado ve una franja «De visita», puede mirar todas las pestañas y no guarda nada (la app avisa y las reglas lo impiden). No se le enseñan «Tus medidas».
+- **Sin acceso**: una cuenta que no está en la lista ve «Aún no tienes acceso» y ningún dato.
+- **Empezar de cero** (Ajustes): borra todo lo apuntado y pone la fecha de inicio del viaje (por defecto, 25 de diciembre). Conserva códigos, clave de Lorena, invitados, sesiones propias, favoritos y ajustes.
+- La pantalla de entrada solo ofrece Google. Si el móvil bloquea la ventana de Google, entra por redirección.
+- Guía de puesta en marcha paso a paso: documento «La Senda · Puesta en marcha paso a paso».
+
+## Novedades v39 · Lo que pediste el 3 de diciembre
+
+- **Tu comida de hoy**: vuelve a ser texto libre. Escribes lo que quieras, en cuadros de dos líneas, y el ejemplo gris ya no parece un plato puesto. Lo que escribes marca solo «Comer bien» (verdura, proteína buena, algo que baja el LDL) con 🔎; si se equivoca, tocas el check para quitarlo. Las sugerencias ya no ofrecen recetas del recetario.
+- **Hoy**: los retos van arriba del todo. Tu comida va plegada en una línea («Apuntado: comida y cena · falta desayuno…») y se abre al tocarla.
+- **Cabecera**: ahora pone tu rango seguido de «lvl 2», sin el nombre de la pestaña, para que se lea entero en el móvil.
+- **Forja**: «Ver los ejercicios, ajustar o cambiar» abre la lista en modo ajustar (subir, bajar, cambiar o añadir) y baja hasta ella.
+- **Código de papá o mamá**: el teclado ya no parpadea al pulsar cada número; solo se encienden los puntos. Si el código está mal, los puntos tiemblan y se vacían.
+
+## Novedades v38 · Limpieza
+
+- Fuera «Compañeros de viaje» del Viaje: la tarjeta y sus marcas en el mapa.
+- El aviso de «Modo prueba» ya no sale en Hoy; sigue en Ajustes y en la pantalla de entrada.
+
+## Novedades v37 · Acabados (fase 3)
+
+- **Ejercicios**: miniaturas de 56 px en tinta más oscura, con la postura final. En la ficha de cada ejercicio hay una silueta de delante y de detrás con las zonas que trabaja coloreadas (y un corazón si es cardio).
+- **Recetas**: como mucho tres emojis por fila y sin el sello 🆕 en cada una. Las recetas que ya has hecho dicen cuántas veces («✓ 2 veces»). Para ver las que no has probado, usa el filtro «Sin probar».
+- **Marcapáginas**: la cinta roja solo aparece en la tarjeta de «lo de hoy» de cada pestaña (Tu día, Hoy toca en la Forja y el reto de la semana de las niñas).
+- **Plato**: «Tus raciones», «Para bajar poco a poco», «Tus medidas» y «La Cartera en tu súper» se pliegan. Se abren al tocarlas y la app recuerda cómo las dejaste.
+- **Alimentos**: cada categoría se pliega. Al buscar o filtrar se abren solas.
+
+## Novedades v36 · Auditoría, fase 2: ordenar
+
+- **Cabecera de una línea** en todas las pestañas (nivel, título, barra de XP y logros). Al tocarla se abren los niveles de las tres secciones y los logros.
+- **Hoy en orden «hacer → comer → retos → leer»**: «Tu día» (pasos, km de cinta, cerveza, nota de Tobías e informe) → Comer bien → Retos → Lectura y Archivo.
+- **Una sola lista de retos**: el reto de comida pasa a «Retos del día», y la exploración semanal a «Retos de la semana», con el jefe y los retos de la Compañía.
+- **Una sola lista semanal de comida** en Cocina › Semana, que añade lácteos, vitamina C, hoja verde y paseo del escudo. Nutrición › Escudo explica el porqué y enlaza a ella.
+- **Forja**: tarjeta «Hoy te toca · Empezar» arriba del todo, con tu orden de siempre debajo.
+- **Logros**: cada colección muestra solo su siguiente medalla y el porcentaje.
+- Solapas de Cocina renombradas: «Huerto» pasa a «Verduras» y «Escuela» a «Aprende».
+
+## Novedades v35 · Auditoría, fase 1: leer y tocar mejor
+
+- Gris secundario más oscuro (`--muted` #67513a): pasa de 4,4:1 a unos 6:1 de contraste sobre el papel.
+- Letra mínima de 12 px en barra inferior, solapas, botones de sección, contadores y chips de evidencia; la semana de la Forja muestra una palabra completa por día.
+- Escala de dolor en dos filas (0-5 y 6-10), con botones de 42 px, franja de color y leyenda en palabras («leve», «vigila», «para»). Con 6 o más aparece un recuadro de alarma con las señales de espalda y rodilla.
+- Foco visible en todos los botones y enlaces; enlaces del texto más fáciles de tocar.
+- Confeti más corto y ligero (16 piezas, 1,9 s) y desactivado si el móvil pide reducir movimiento.
+- La sesión de ejercicios oculta la barra inferior.
+- Consejos de los ejercicios con 💡, y ⚠️ solo cuando son avisos (13 de 58).
+- Pasaporte de las niñas: barra y «3 de 10» en vez de puntitos.
+- Quitada la nota caducada «Próxima fase» de Nutrición; el «Pasaporte» del Viaje pasa a llamarse «Sellos del camino».
+- Corregido un fallo de la v26: la clase del sello de lacre del Archivo coincidía con los botones «Sella el día de papá», que salían sin texto.
+
+## Novedades v34 · Reto semanal validado y auditoría global
+
+- El **último paso del reto semanal** de las niñas pide el código de papá o mamá; los anteriores los marcan ellas. Al validar se confirman también los bocaditos pendientes.
+- **Auditoría global** (2 de diciembre de 2026):
+  - Revisión estática: todas las acciones tienen manejador, el service worker lista todos los scripts y los textos de las niñas se escapan. Eliminado código muerto (`bibliotecaHTML`, `saberesSeccion`, `vSaberes`, `irPlanes`, `borrarLienzo`).
+  - Recorrido automático: 28 pantallas de los 4 perfiles y 605 clics, sin errores de JavaScript, sin desbordes a 375 px y sin botones sin nombre.
+  - Rendimiento con un año simulado: unos 78 KB de almacenamiento y cambio de pestaña de 45 a 140 ms.
+  - Contenido: sin títulos repetidos, edades correctas y ningún consejo que choque con la rodilla o la espalda.
+
+## Novedades v33 · Carnes y más pescados en el pasaporte
+
+- El pasaporte pasa de 40 a 60 alimentos. Nueva categoría **Carnes** (7): pollo, pavo, lomo de cerdo, ternera, albóndigas, conejo y cordero.
+- **Pescados y mariscos** pasan de 6 a 19: se suman bacalao, dorada, lubina, atún en lata, caballa, pescadilla, rape, lenguado, trucha, calamar, sepia, pulpo y almejas. Sin emperador ni atún rojo, que la AESAN desaconseja a menores de 10 años por el mercurio.
+- 5 retos semanales nuevos de carne y pescado, y 3 medallas nuevas: Carnívora valiente, Reina del mar y Pasaporte completo.
+
+## Novedades v32 · Bocaditos con el código de papá o mamá
+
+- Lucía y Mar eligen la cara, pero el bocadito queda **⏳ pendiente** hasta que papá o mamá ponen su código. Solo entonces cuenta como sello, da estrellas y suma a los trofeos.
+- Si no hay nadie a mano, se puede dejar pendiente y confirmar luego: un solo código confirma todos los pendientes.
+- Valen la clave de Lorena y el nuevo **código de papá** (Ajustes › Código de papá), guardados cifrados.
+- «Quitar el último» solo borra bocaditos sin confirmar.
+- El pasaporte de papá no pide código.
+
+## Novedades v31 · Mi aventura (Lucía y Mar)
+
+- **Pestaña «Mi aventura»**, la primera que ven Lucía (6) y Mar (9): rango y estrellas, reto de la semana, sus trofeos, «¿Sabías que…?» y el **Pasaporte de sabores**.
+- **Pasaporte**: 40 alimentos de Mercadona y Consum. Cada bocadito es un sello y con 10 el alimento queda conquistado, aunque todavía no guste. Tras cada bocadito eligen cara: 😋 me gusta, 😐 más o menos, 🙂 todavía no. Se puede deshacer el último.
+- **Curiosidades** por edad: frase corta para Lucía y algo más larga para Mar.
+- **Reto semanal** (24 que rotan), todos centrados en probar, con lo que facilita aceptar alimentos nuevos: repetir, cocinar y probar, comer lo mismo que papá, mojar en algo conocido. Sin retos diarios.
+- **Trofeos**: papá o Lorena los ponen con una condición y sin plazo (bocaditos, alimentos nuevos, conquistas, retos o un alimento concreto), con premio opcional. Cuentan desde que se crean.
+- Estrellas: 1 por bocadito (máximo 5 al día), 10 por conquista, 15 por reto y 20 por trofeo. Cinco rangos y 13 medallas.
+- Papá ve sus aventuras en el Cofre y Lorena en su inicio. Papá tiene también su propio pasaporte.
+- Tomo Familia: 3 lecturas y documentos para padres (diez bocaditos, presionar sale al revés, premiar el bocadito y no el plato).
+- Corregidas las edades en dos textos antiguos.
+- Datos en `js/ninas.js`.
+
+## Novedades v30 · Archivo, fase 3: más lecturas y la serie de espalda
+
+- **Sinergias** estrena 8 lecturas: legumbre y cereal a lo largo del día, el café de la sobremesa, infusiones y hierro, naranja de postre, ensalada con aceite, cuánto aceite hace falta, vitamina D con grasa, y sinergias de verdad frente a las de marketing.
+- **Caminar** (+6): 100 pasos por minuto, después mejor que antes, levantarse frente a caminar, el paseo como seguro de espalda, el plan progresivo y la hora de los que mantienen.
+- **Peso** (+7): ultraprocesados, comer deprisa, sí se puede mantener, los cuatro hábitos de quienes no recuperan, pesarse con calma, el fin de semana y cocinar como ventaja.
+- **Serie «12 semanas de espalda»** en el tomo Columna: una entrega cada lunes desde que la empiezas. No sale en la lectura del día ni cuenta para sellar el tomo.
+- 19 documentos nuevos, 7 lecturas antiguas enlazadas a ellos y un matiz a «Cómo coger peso».
+- Datos en `js/archivo5.js`.
+
+## Novedades v29 · El Archivo que no se agota
+
+- **Repaso del día** (tarjeta «El Archivo hoy» en Hoy): preguntas de las lecciones hechas y «¿verdad o mito?» con las ideas y mitos de los tomos que has empezado. Hasta 3 al día, como mucho 2 nuevas. Lo que aciertas vuelve a los 1, 3, 7, 14, 30, 60 y 120 días; lo que fallas, mañana. +3 XP por acierto.
+- **Exploración de la semana**: 52 retos prácticos ligados a un tomo (coles, café con horario, mesa en familia, isométricos…), uno por semana durante un año. Se puede sumar y restar, y cambiar una vez por semana. +25 XP.
+- **Diario de Tobías**: cada lunes, una página sobre tu semana anterior hecha con tus datos (km, Forja, cerveza, comidas, lecturas, repasos, exploración). En el Archivo se guardan las últimas 8.
+- Datos en `js/archivo4.js`.
+
+## Novedades v28 · Pergaminos completos
+
+- Los 77 documentos del Archivo tienen ya sus cuatro partes: qué estudiaron, qué encontraron, qué significa para ti y sus límites.
+- Datos en `js/archivo3.js`.
+
+## Novedades v27 · Archivo, fase 2: todo dentro de la app
+
+- **Pergaminos**: cada documento se lee entero dentro de la app, en cuatro partes: qué estudiaron, qué encontraron, qué significa para ti y sus límites. El enlace original queda como nota pequeña, marcando si está en español o en inglés (🇪🇸 en la lista).
+- **Sueño** (de 3 a 11 lecturas), **Alcohol** (de 7 a 13), **Hábitos** (de 10 a 15) y **Familia** (de 3 a 8), cada uno con su segunda lección y con ideas, mitos y preguntas renovadas.
+- 16 documentos nuevos, 7 de ellos en español (Ministerio de Sanidad, OMS, Sociedad Española de Neurología, Sociedad Española de Sueño, Manual MSD).
+- Lecturas antiguas enlazadas a sus documentos.
+- Datos en `js/archivo2.js`.
+
+## Novedades v26 · El Archivo de Minas Tirith
+
+- **Un solo Archivo con tres alas**: Cuerpo (Forja), Cocina (Cocina y Nutrición) y Camino (Viaje). Cada sección abre su ala; «Ver todo el Archivo» muestra las 15 estanterías.
+- **15 tomos**, cada uno con portada («lo que más pesa»), ideas clave con etiqueta de evidencia, lecturas, lección para sellar, documentos con insignia de tipo de estudio, enlaces a la práctica, mitos y preguntas para el médico o fisio.
+- **Sellos de lacre**: lee todas las lecturas de un tomo y responde su lección para sellarlo (+30 XP).
+- **Foco de la semana**: eliges un ala y la lectura del día en Hoy sale de ella.
+- **Tomos nuevos**: Hueso (6 lecturas), Inflamación (5), Tejido conectivo (5 más las 3 de rodilla) y Biodisponibilidad (5), con 16 documentos nuevos.
+- **10 lecciones nuevas**, una por cada tomo que no tenía.
+- Limpieza: referencias duplicadas fusionadas (`efsa_avena` → `efsaAvena`, `oms20` único); las bibliotecas sueltas de Forja, Viaje y Cocina pasan a ser el Archivo.
+- Datos en `js/archivo.js`.
+
+## Novedades v25 · Cocinar sin perder (Nutrición fase 3)
+
+- **Datos:** `js/coccion.js` contiene los factores de la **tabla de retención de nutrientes del USDA (Release 6, 2007)**, a partir del CSV oficial. Son 14 tipos de alimento y 82 métodos, con lo que queda de vitamina C, folatos, B1, B6, B12, potasio, magnesio, hierro, betacaroteno y licopeno frente al crudo.
+- **Solapa 🔥 Cocinar** en Nutrición:
+  - **9 reglas prácticas**, con sus números sacados de la tabla: poca agua o aprovecharla, vapor antes que hervir, el microondas, menos tiempo, recalentar apenas resta, lo que se escurre se pierde, con piel, los polifenoles y lo que suma cocinar.
+  - **Mapa de calor** por tipo de alimento: métodos en filas, nutrientes en columnas, en colores y con ★ en el que más conserva.
+- **Fichas:** cada alimento cocinable trae «🔥 Cómo conservar más», con sus 5 mejores métodos.
+- **4 referencias nuevas:** USDA, Lee 2018 (vitaminas y métodos de cocción), Rothwell 2015 (polifenoles, Phenol-Explorer) y Nutrition Bulletin 2022.
+- Saber nuevo para leer mientras cocinas: «Recalentar apenas resta».
