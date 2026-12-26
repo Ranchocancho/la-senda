@@ -124,7 +124,11 @@ LS.FirebaseStore = function (fbConfig, familiaId, opts) {
   let fb = {}, db, auth, user = null;
   const listeners = [];
   const authListeners = [];
-  let state = { dias: {}, items: [], config: Object.assign({}, DEF), acceso: { invitados: [] }, sinPermiso: false, soloVer: false, invitado: false, esTania: false };
+  let state = { dias: {}, items: [], config: Object.assign({}, DEF), acceso: { invitados: [] }, sinPermiso: false, soloVer: false, invitado: false, esTania: false, cargado: false };
+  /* «cargado»: ya han llegado la configuración, los días y los retos. Antes de eso no se celebra nada,
+     porque con los datos a medias la app creería que todos los logros son nuevos */
+  let llegados = new Set();
+  const llega = k => { llegados.add(k); state.cargado = ['config', 'dias', 'items'].every(x => llegados.has(x)); };
   let unsub = [];
   const emit = () => listeners.forEach(cb => cb(state));
 
@@ -151,22 +155,22 @@ LS.FirebaseStore = function (fbConfig, familiaId, opts) {
 
   function escuchar() {
     unsub.forEach(u => u()); unsub = [];
-    state.sinPermiso = false;
+    state.sinPermiso = false; llegados = new Set(); state.cargado = false;
     if (!LIB) unsub.push(fb.onSnapshot(accesoRef(), snap => {
       state.acceso = Object.assign({ invitados: [] }, snap.exists() ? snap.data() : {});
       recalcVisita(); emit();
     }, fallo('acceso')));
     unsub.push(fb.onSnapshot(famRef(), snap => {
       state.config = LS.deepMerge(DEF, snap.exists() ? snap.data() : {});
-      emit();
+      llega('config'); emit();
     }, fallo('config')));
     unsub.push(fb.onSnapshot(diasCol(), snap => {
       const d = {}; snap.forEach(doc => { d[doc.id] = doc.data(); });
-      state.dias = d; emit();
+      state.dias = d; llega('dias'); emit();
     }, fallo('dias')));
     unsub.push(fb.onSnapshot(itemsCol(), snap => {
       const arr = []; snap.forEach(doc => arr.push(Object.assign({ id: doc.id }, doc.data())));
-      state.items = arr; emit();
+      state.items = arr; llega('items'); emit();
     }, fallo('items')));
   }
 

@@ -64,7 +64,7 @@
   const storeP = LS.crearStore();
   const storeT = storeP.libreta('tania', LS.CONFIG_TANIA);
   let store = storeP;
-  let SP = { dias: {}, items: [], config: LS.CONFIG_DEFECTO }, ST = { dias: {}, items: [], config: LS.CONFIG_TANIA };
+  let SP = { dias: {}, items: [], config: LS.CONFIG_DEFECTO, cargado: false }, ST = { dias: {}, items: [], config: LS.CONFIG_TANIA, cargado: false };
   let S = SP;
   const esJugador = p => p === 'papa' || p === 'tania';
   /* la libreta activa depende de quién está usando la app */
@@ -339,9 +339,11 @@
     opts = opts || {};
     const P = LS.paradaInfo(r, idx), x = r.hitos[idx], sig = r.hitos[idx + 1];
     const Ps = sig ? LS.paradaInfo(r, idx + 1) : null;
-    let h = `<div class="escenawrap">${LS.escenaSVG(r, idx, { avatar: S.config.avatar || '🥾', alto: opts.alto })}
+    const lugarMV = LS.ATLAS && LS.ATLAS[r.id] ? (r.id === 'cursos' ? ['Little Whinging', 'Londres', 'el castillo', 'el campo'][LS.regionActual(r, prog)] : LS.ATLAS[r.id][LS.regionActual(r, prog)].n.replace(/^(El|La|Las|Los) /, m => m.toLowerCase())) : 'el camino';
+    const feD = LS.fechaEspecial && !opts.sinMundo ? LS.fechaEspecial(ui.perfil) : null;
+    let h = `<div class="escenawrap">${LS.escenaSVG(r, idx, { avatar: S.config.avatar || '🥾', alto: opts.alto })}${LS.mundo && !opts.sinMundo ? LS.mundo.capa() : ''}${feD && feD.deco ? LS.decoFechaHTML(feD.deco) : ''}
       <div class="escenacap"><span class="ebioma">📍 Estás en · ${esc(P.B.n)}</span><b>${esc(x.nombre)}</b></div>
-      ${sig && !opts.sinSig ? `<div class="esig" style="--bc:${(Ps.B.suelo || Ps.B.cielo)[1]}">${Ps.icono} Siguiente: <b>${esc(sig.nombre)}</b> · ${fmtKm(Math.max(0, sig.km - prog))} km</div>` : ''}</div>`;
+      ${sig && !opts.sinSig ? `<div class="esig" style="--bc:${(Ps.B.suelo || Ps.B.cielo)[1]}">${Ps.icono} Siguiente: <b>${esc(sig.nombre)}</b> · ${fmtKm(Math.max(0, sig.km - prog))} km</div>` : ''}</div>${LS.mundo && !opts.sinMundo ? LS.mundo.linea(lugarMV) : ''}`;
     if (opts.proximas) {
       const prox = r.hitos.slice(idx + 1, idx + 7);
       if (prox.length) h += `<div class="proximas"><span class="small muted">Lo que te espera:</span>${prox.map((y, k) => { const Q = LS.paradaInfo(r, idx + 1 + k); return `<span class="pchip" style="background:linear-gradient(${Q.B.cielo[0]},${(Q.B.suelo || Q.B.cielo)[1]})" title="${k ? '???' : esc(y.nombre)}"><span>${Q.icono}</span>${k ? '' : `<em>${esc(Q.B.n)}</em>`}</span>`; }).join('')}</div>`;
@@ -924,7 +926,12 @@
     for (const f of Object.keys(S.dias).sort()) { acc += kmDia(S.dias[f]); if (acc - base >= km - 1e-9 && (!ra.desde || f >= ra.desde)) return f; }
     return null;
   }
+  function textoTrama(x) {
+    const R = S.config.tramaResp || {}, Q = LS.TRAMA_PREGUNTAS || {}, X = LS.TRAMA_EXTRA || {};
+    return x.replace(/\{\{extra:(\w+)\}\}/g, (m, k) => (X[k] && R[k] && X[k][R[k]]) || '').replace(/\{\{(\w+)\}\}/g, (m, k) => { const q = Q[k]; if (!q) return ''; const o = q.op.find(z => z[0] === R[k]); return o ? o[2] : q.def; }).replace(/\s{2,}/g, ' ').trim();
+  }
   function textoCronica(e) {
+    if (e.tipo === 'trama') return textoTrama(e.x);
     if (e.tipo !== 'frodo') return e.x;
     const f = diaLlegada(e.km), ra = S.config.rutaActiva || {};
     const ini = e.desdeKm ? diaLlegada(e.desdeKm) : ra.desde;
@@ -961,15 +968,20 @@
   }
   function entradaCronicaHTML(e, conBoton) {
     const tp = LS.TIPOS_CRONICA[e.tipo] || LS.TIPOS_CRONICA.camino;
-    return `<div class="cron"><div class="cronhead"><img src="${LS.piezaURL(LS.CRONISTA.pieza)}" alt=""><div class="grow"><span class="crontipo">${tp.e} ${esc(tp.n)}</span><h3>${esc(e.t)}</h3>${e.lugar ? `<span class="small muted">${esc(e.lugar)} · km ${fmtKm(e.km)}</span>` : '<span class="small muted">De la alforja de Tobías</span>'}</div></div>
-      <p class="crontxt">${esc(textoCronica(e))}</p>${e.busca ? `<button class="linkbtn" data-a="verRecetas" data-q="${esc(e.busca)}">👨‍🍳 Ver recetas con ${esc(e.busca)} ›</button>` : ''}
+    return `<div class="cron${e.tipo === 'trama' ? ' cron-trama' : ''}${ui.tramaAnim === e.id ? ' trama-desplegar' : ''}"><div class="cronhead"><img src="${LS.piezaURL(LS.CRONISTA.pieza)}" alt=""><div class="grow"><span class="crontipo">${tp.e} ${esc(tp.n)}${e.cap ? ` · capítulo ${e.cap} de ${e.caps}` : ''}</span><h3>${esc(e.t)}</h3>${e.lugar ? `<span class="small muted">${esc(e.lugar)} · km ${fmtKm(e.km)}</span>` : `<span class="small muted">De la alforja de ${esc(LS.CRONISTA.corto)}</span>`}</div>${LS.voz && LS.voz.hay() ? `<button class="vozbtn${ui.vozId === e.id ? ' on' : ''}" data-a="leerVoz" data-id="${e.id}" aria-label="${ui.vozId === e.id ? 'Parar la lectura' : 'Escuchar la nota'}">${ui.vozId === e.id ? '⏹' : '🔊'}</button>` : ''}</div>
+      ${e.grab || e.donde ? `<div class="cronfig">${e.grab && LS.grabadoSVG ? LS.grabadoSVG(e.grab) : ''}${e.donde && LS.mapaEspanaSVG ? `<figure class="cronmapa">${LS.mapaEspanaSVG(e.donde)}<figcaption>${esc(e.donde)}</figcaption></figure>` : ''}</div>` : ''}<p class="crontxt">${esc(textoCronica(e))}</p>${e.fuente ? `<p class="cronfuente">📚 ${esc(e.fuente)}</p>` : ''}${e.pregunta && LS.TRAMA_PREGUNTAS && LS.TRAMA_PREGUNTAS[e.pregunta] ? preguntaTramaHTML(e.pregunta) : ''}<p class="${LS.JUG && LS.JUG.id === 'tania' ? 'firma-aurelia' : 'firma-tobias'}">${LS.JUG && LS.JUG.id === 'tania' ? esc(LS.CRONISTA.corto) : '— ' + esc(LS.CRONISTA.corto)}${LS.runasHTML ? ' ' + LS.runasHTML(LS.CRONISTA.corto) : ''}</p>${e.busca ? `<button class="linkbtn" data-a="verRecetas" data-q="${esc(e.busca)}">👨‍🍳 Ver recetas con ${esc(e.busca)} ›</button>` : ''}
       ${conBoton ? `<button class="btn block" data-a="cronicaLeida" data-id="${e.id}">✔ Leída · +3 XP</button>` : ''}</div>`;
+  }
+  function preguntaTramaHTML(k) {
+    const q = LS.TRAMA_PREGUNTAS[k], r = (S.config.tramaResp || {})[k];
+    return `<div class="trama-preg"><p>${esc(q.q)}</p><div class="trama-ops">${q.op.map(([v, l]) => `<button class="chip ${r === v ? 'on' : ''}" data-a="tramaResp" data-q="${k}" data-v="${v}">${esc(l)}</button>`).join('')}</div>${r ? '<p class="small muted" style="margin:6px 0 0">Apuntado. Lo recordaré más adelante.</p>' : ''}</div>`;
   }
   function tarjetaCronica(C) {
     if (!LS.CRONICA[C.ruta.id]) return '';
     const K = calcCronica(C);
     let h = `<div class="card cronica"><h2>📜 Crónica del camino <span class="tag">${K.leidasTramo}/${K.total}</span></h2><p class="nota">✒️ ${esc(notaTobias(C))}</p>`;
-    if (K.e) h += entradaCronicaHTML(K.e, true) + (K.pendT > 1 ? `<p class="small muted center" style="margin:6px 0 0">Tienes ${K.pendT - 1} ${K.pendT - 1 === 1 ? 'nota más' : 'notas más'} de este tramo esperando.</p>` : '');
+    if (K.e && K.e.tipo === 'trama' && LS.tramaSobreHTML && !(ui.tramaAbierta || {})[K.e.id]) h += LS.tramaSobreHTML(K.e, ui.perfil === 'tania');
+    else if (K.e) h += entradaCronicaHTML(K.e, true) + (K.pendT > 1 ? `<p class="small muted center" style="margin:6px 0 0">Tienes ${K.pendT - 1} ${K.pendT - 1 === 1 ? 'nota más' : 'notas más'} de este tramo esperando.</p>` : '');
     else if (K.ultima) h += entradaCronicaHTML(K.ultima, false) + `<p class="small muted center">Leída hoy. Mañana, otra nota${C.prog < (LS.CRONICA_HASTA[C.ruta.id] || 0) ? ', o antes si caminas hasta el siguiente lugar' : ''}.</p>${K.pendA ? '<button class="btn ghost block" data-a="alforjaExtra">🎒 ¿Te quedas con ganas? Una de la alforja</button>' : ''}`;
     else h += `<p class="small muted">${esc(LS.CRONISTA.corto)} ha vaciado la alforja. ¡Camina un poco más para que escriba!</p>`;
     h += `<button class="linkbtn" data-a="viajeVista" data-v="cronicas">📖 Todas las notas de ${esc(LS.CRONISTA.corto)} ›</button></div>`;
@@ -980,8 +992,10 @@
     const leidas = S.config.cronica || {}, L = LS.CRONICA[C.ruta.id] || [];
     const lt = L.filter(e => leidas[e.id]), la = LS.ALFORJA.filter(e => leidas[e.id]);
     let h = `<div class="card"><h2>📖 El cuaderno de ${esc(LS.CRONISTA.corto)}</h2><p class="small muted" style="margin-top:-4px">${esc(LS.CRONISTA.nombre)}, ${esc(LS.CRONISTA.titulo)}. ${lt.length} de ${L.length} notas del camino y ${la.length} de la alforja.</p></div>`;
+    const caps = lt.filter(e => e.tipo === 'trama').sort((a, b) => a.cap - b.cap);
+    if (caps.length) h += `<div class="card pagina cron-historia"><div class="pagtit">${esc((LS.TIPOS_CRONICA.trama || {}).e || '📕')} ${esc((LS.TIPOS_CRONICA.trama || {}).n || 'Su historia')} · ${caps.length} de ${caps[0].caps} capítulos</div>${caps.map(e => `<details><summary>${e.cap}. ${esc(e.t)}</summary><p class="crontxt">${esc(textoCronica(e))}</p></details>`).join('')}</div>`;
     const grupos = []; lt.forEach(e => { const g = grupos[grupos.length - 1]; if (g && g.n === e.lugar) g.l.push(e); else grupos.push({ n: e.lugar, l: [e] }); });
-    h += grupos.reverse().map(g => `<div class="card pagina"><div class="pagtit">${esc(g.n)}</div>${g.l.map(e => `<details><summary>${(LS.TIPOS_CRONICA[e.tipo] || {}).e || '📜'} ${esc(e.t)}</summary><p class="crontxt">${esc(textoCronica(e))}</p></details>`).join('')}</div>`).join('');
+    h += grupos.reverse().map(g => `<div class="card pagina"><div class="pagtit">${esc(g.n)}</div>${g.l.map(e => `<details><summary>${(LS.TIPOS_CRONICA[e.tipo] || {}).e || '📜'} ${esc(e.t)}</summary><p class="crontxt">${esc(textoCronica(e))}</p>${e.fuente ? `<p class="cronfuente">📚 ${esc(e.fuente)}</p>` : ''}${e.donde ? `<p class="cronfuente">📍 ${esc(e.donde)}</p>` : ''}</details>`).join('')}</div>`).join('');
     if (la.length) h += `<div class="card pagina"><div class="pagtit">De la alforja</div>${la.map(e => `<details><summary>${(LS.TIPOS_CRONICA[e.tipo] || {}).e || '🎒'} ${esc(e.t)}</summary><p class="crontxt">${esc(e.x)}</p></details>`).join('')}</div>`;
     if (!lt.length && !la.length) h += `<div class="card center"><p>El cuaderno está en blanco. Tu primera nota te espera en la pestaña de Viaje.</p></div>`;
     return h;
@@ -995,12 +1009,77 @@
       <div class="sellos">${r.hitos.map((h, i) => { const ok = h.km <= C.prog + 1e-9; const f = ok ? (i === 0 ? ra.desde : diaLlegada(h.km)) : null;
         return `<div class="sellocel ${ok ? '' : 'no'}">${LS.selloLugar(ok ? h.nombre : '', icoParada(i), i, fmtCorta(f), { vacio: !ok, k: r.id })}<span>${ok ? esc(h.nombre) : `km ${fmtKm(h.km)}`}</span></div>`; }).join('')}</div></div>`;
   }
+  function desviosAlbumHTML(C) {
+    if (!LS.desviosDe) return '';
+    const r = C.ruta, dv = S.config.desvios || {}, sv = S.config.secretos || {}, DS = LS.desviosDe(r.id), SX = LS.secretosDe(r.id);
+    if (!DS.length && !SX.length) return '';
+    const fF = f => { const d = parse(f); return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }); };
+    const cel = DS.map(d => dv[d.id] ? `<button class="cromo brilla desv" data-a="verDesvio" data-id="${d.id}"><div class="cromo-img dgrab">${LS.grabadoSVG(d.grab)}</div><div class="cromo-pie"><b>${esc(d.t)}</b><small>${fF(dv[d.id])}</small></div></button>` : `<div class="cromo no"><div class="cromo-img"><span>🧭</span></div><div class="cromo-pie"><b>${C.prog > d.hasta ? 'Desvío perdido' : '?'}</b><small>km ${fmtKm(d.desde)}–${fmtKm(d.hasta)}</small></div></div>`).join('');
+    const ns = SX.filter(x => sv[x.id]).length;
+    const sec = SX.filter(x => sv[x.id]).map(x => `<button class="chip" data-a="verSecreto" data-id="${x.id}">🗝️ ${esc(x.t)}</button>`).join('');
+    return `<div class="card cromo-album"><h2>🧭 Desvíos</h2><p class="small muted" style="margin-top:-4px">Sitios que la ruta se salta. Cuando aparece uno, si ese día andas tu meta y unos kilómetros más, vas. Llevas ${DS.filter(d => dv[d.id]).length} de ${DS.length}.</p><div class="cromos">${cel}</div></div>
+      <div class="card"><h2>🗝️ Lugares secretos · ${ns} de ${SX.length}</h2><p class="small muted" style="margin-top:-4px">No avisan: aparecen cuando pasas por ellos.</p>${ns ? `<div class="chips" style="flex-wrap:wrap">${sec}</div>` : '<p class="small">Todavía ninguno. Sigue andando y mira bien.</p>'}</div>`;
+  }
+  function capitulosLibro(r) {
+    if (r.id === 'anillo' && LS.ATLAS && LS.ATLAS.anillo) return LS.ATLAS.anillo.map(g => ({ n: g.n, sub: g.sub, desde: g.desde, hasta: g.hasta }));
+    if (r.id === 'cursos') {
+      const ini = [0, 8, 15, 22, 28, 34, 40], T = ['Primer curso', 'Segundo curso', 'Tercer curso', 'Cuarto curso', 'Quinto curso', 'Sexto curso', 'Séptimo curso'], L = ['La piedra filosofal', 'La cámara secreta', 'El prisionero de Azkaban', 'El cáliz de fuego', 'La Orden del Fénix', 'El misterio del príncipe', 'Las Reliquias de la Muerte'];
+      return ini.map((i, k) => ({ n: T[k], sub: L[k], desde: r.hitos[i].km, hasta: k < 6 ? r.hitos[ini[k + 1]].km : r.km }));
+    }
+    const o = []; for (let i = 0; i < r.hitos.length; i += 5) o.push({ n: 'Capítulo ' + (o.length + 1), sub: r.hitos[i].nombre, desde: r.hitos[i].km, hasta: i + 5 < r.hitos.length ? r.hitos[i + 5].km : r.km });
+    return o;
+  }
+  function libroHTML(C) {
+    const r = C.ruta, hp = ui.perfil === 'tania', ra = S.config.rutaActiva || {}, nombre = S.config.nombre || (hp ? 'Tania' : 'Juanjo');
+    const leidas = S.config.cronica || {}, L = LS.CRONICA[r.id] || [], dv = S.config.desvios || {}, sv = S.config.secretos || {};
+    const fL = f => f ? parse(f).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    const dias = Object.keys(S.dias).sort();
+    const rango = (a, b) => { let n = 0, km = 0, mejor = 0, fm = null; dias.forEach(f => { if (f < a || (b && f > b)) return; const k = kmDia(S.dias[f]); if (k > 0) { n++; km += k; if (k > mejor) { mejor = k; fm = f; } } }); return { n, km, mejor, fm }; };
+    const caps = capitulosLibro(r);
+    let cuerpo = '';
+    caps.forEach((c, i) => {
+      const ultimo = i === caps.length - 1, empezado = C.prog > c.desde || (c.desde === 0 && C.prog > 0);
+      if (!empezado) return;
+      const hecho = C.prog >= c.hasta - 1e-9, fI = c.desde === 0 ? ra.desde : diaLlegada(c.desde), fF = hecho ? diaLlegada(c.hasta) : null;
+      const R = fI ? rango(fI, fF || hoy()) : { n: 0, km: 0, mejor: 0 };
+      const enCap = km => km >= c.desde && (ultimo ? km <= c.hasta : km < c.hasta);
+      const paradas = r.hitos.map((h, j) => ({ h, j })).filter(z => enCap(z.h.km) && z.h.km <= C.prog + 1e-9);
+      const notas = L.filter(e => enCap(e.km) && leidas[e.id]), trama = notas.filter(e => e.tipo === 'trama').sort((a, b) => a.cap - b.cap);
+      const desv = (LS.desviosDe ? LS.desviosDe(r.id) : []).filter(d => dv[d.id] && d.desde < c.hasta && d.hasta >= c.desde);
+      const secs = (LS.secretosDe ? LS.secretosDe(r.id) : []).filter(x => sv[x.id] && enCap(x.km));
+      const kmCap = Math.min(C.prog, c.hasta) - c.desde;
+      cuerpo += `<section class="libro-cap"><div class="libro-num">${hp ? 'Capítulo' : 'Capítulo'} ${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][i] || i + 1}</div><h2>${esc(c.n)}</h2><div class="libro-sub">${esc(c.sub)}</div>
+        <p class="libro-fechas">${fI ? `Empezado el ${fL(fI)}` : ''}${hecho && fF ? `, terminado el ${fL(fF)}.` : ` · en curso: ${(kmCap / (c.hasta - c.desde) * 100).toFixed(0)} %.`}</p>
+        <div class="libro-datos"><span><b>${fmtKm(kmCap)}</b> km</span><span><b>${R.n}</b> ${R.n === 1 ? 'día' : 'días'} andando</span>${R.mejor ? `<span>mejor día: <b>${fmtKm(R.mejor)}</b> km</span>` : ''}<span><b>${notas.length}</b> notas leídas</span></div>
+        ${paradas.length ? `<div class="libro-cromos">${paradas.slice(0, 8).map(z => `<figure>${LS.escenaSVG(r, z.j, { alto: 170 })}<figcaption>${esc(z.h.nombre)}</figcaption></figure>`).join('')}</div>${paradas.length > 8 ? `<p class="small muted">Y ${paradas.length - 8} paradas más.</p>` : ''}` : ''}
+        ${trama.length ? `<div class="libro-trama"><h3>${esc((LS.TIPOS_CRONICA.trama || {}).n || 'La historia')}</h3>${trama.map(e => `<p><b>${e.cap}. ${esc(e.t)}.</b> ${esc(textoCronica(e))}</p>`).join('')}</div>` : ''}
+        ${desv.length || secs.length ? `<p class="libro-extra">${desv.length ? `🧭 Desvíos: ${desv.map(d => esc(d.t)).join(', ')}.` : ''} ${secs.length ? `🗝️ Secretos: ${secs.map(x => esc(x.t)).join(', ')}.` : ''}</p>` : ''}
+      </section>`;
+    });
+    const tot = rango(ra.desde || '0000', hoy()), Q = LS.TRAMA_PREGUNTAS || {}, TR = S.config.tramaResp || {};
+    const resp = Object.keys(TR).filter(k => Q[k]).map(k => { const o = Q[k].op.find(z => z[0] === TR[k]); return o ? `<li>${esc(Q[k].q)} <b>${esc(o[1])}</b></li>` : ''; }).join('');
+    const titulo = hp ? `Historia de Hogwarts de ${nombre}` : `El Libro Rojo de ${nombre}`;
+    const autor = hp ? `según los pasos de ${nombre}, contada por ${LS.CRONISTA.nombre}` : `con los pasos de ${nombre}, escrito por ${LS.CRONISTA.nombre}`;
+    return `<div class="libro ${hp ? 'libro-hp' : 'libro-tm'}"><div class="libro-portada"><div class="libro-orla"></div><small>${esc(r.nombre)}</small><h1>${esc(titulo)}</h1>${LS.runasHTML ? `<p class="libro-runas">${LS.runasHTML(titulo, hp ? 'futhark' : 'futhorc')}</p>` : ''}<p>${esc(autor)}</p><p class="libro-datos-p">${ra.desde ? `Desde el ${fL(ra.desde)}` : ''} · ${fmtKm(C.prog)} de ${fmtKm(r.km)} km · ${tot.n} días andando</p></div>
+      ${cuerpo || `<p class="center">El libro está en blanco. Empieza a caminar y ${esc(LS.CRONISTA.corto)} escribirá el primer capítulo.</p>`}
+      ${resp ? `<section class="libro-cap"><h2>Lo que contestaste</h2><ul class="libro-resp">${resp}</ul></section>` : ''}
+      <div class="libro-pie no-print"><button class="btn block" data-a="imprimirLibro">🖨️ Imprimir o guardar en PDF</button><p class="small muted center">Cada vez que terminas una región, se cierra un capítulo. Al final del viaje tendrás el libro entero.</p></div></div>`;
+  }
+  function fechaCromo(C) {
+    const r = C.ruta, ra = S.config.rutaActiva || {};
+    return i => { const f = i === 0 ? ra.desde : diaLlegada(r.hitos[i].km); if (!f) return ''; const d = parse(f); return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }); };
+  }
+  function datosNoche(C) {
+    const d = S.dias[hoy()] || {}, ses = d.ejercicio || [];
+    const nf = Array.isArray(ses) ? ses.length : 0;
+    return { r: C.ruta, prog: C.prog, idx: C.idx, kmHoy: kmDia(d), pasos: Number(d.pasos) || 0, forja: nf ? (nf === 1 ? '1 sesión de forja' : nf + ' sesiones de forja') : '', linea: notaTobias(C), cronista: LS.CRONISTA.corto, nombre: S.config.nombre || '', perfil: ui.perfil };
+  }
   function papaViaje(C) {
     const r = C.ruta, G = C.G, vv = ui.viajeVista;
     let h = cabPapa(C, 'viaje');
     if (vv) {
       h += `<button class="btn ghost sm" data-a="viajeVista" data-v="" style="margin-bottom:12px">‹ Volver al viaje</button>`;
-      h += vv === 'rutas' ? viajeRutas(C) : vv === 'logros' ? vistaLogros(G) : vv === 'cronicas' ? viajeCronicas(C) : vv === 'pasaporte' ? viajePasaporte(C) : vv === 'saberes' ? archivoHTML('viaje') : viajeAvatar(C);
+      h += vv === 'rutas' ? viajeRutas(C) : vv === 'logros' ? vistaLogros(G) : vv === 'cronicas' ? viajeCronicas(C) : vv === 'libro' ? libroHTML(C) : vv === 'pasaporte' ? (LS.cromosHTML ? `<div class="tabs2" style="margin-bottom:10px"><button class="${ui.selloTab !== 'sellos' ? 'on' : ''}" data-a="selloTab" data-v="cromos">🃏 Cromos</button><button class="${ui.selloTab === 'sellos' ? 'on' : ''}" data-a="selloTab" data-v="sellos">🛂 Sellos</button></div>` + (ui.selloTab === 'sellos' ? viajePasaporte(C) : LS.cromosHTML(r, C.prog, fechaCromo(C)) + desviosAlbumHTML(C)) : viajePasaporte(C)) : vv === 'saberes' ? archivoHTML('viaje') : viajeAvatar(C);
       return `<div class="wrap">${h}</div>`;
     }
     const okL = G.logros.filter(l => l.ok).length;
@@ -1008,23 +1087,33 @@
       <div class="progress" style="margin-top:10px"><i style="width:${(C.prog / r.km * 100).toFixed(1)}%"></i></div>
       <div class="row small" style="justify-content:space-between;margin:6px 0 10px"><span><b>${fmtKm(C.prog)}</b> de ${fmtKm(r.km)} km · parada ${C.idx + 1} de ${r.hitos.length}</span><span class="muted">${(C.prog / r.km * 100).toFixed(1)} %</span></div>
       <div class="chips"><span class="chip">🥾 ${fmtKm(C.totalKm)} km en total</span><span class="chip">🔥 ${G.rachaKm} ${G.rachaKm === 1 ? 'día' : 'días'} de racha</span><span class="chip">📜 ${G.pergTot} pergaminos</span><span class="chip">⚔️ ${G.jefesTot} jefes</span></div>
-      <div class="vbar"><button data-a="logrosSec" data-s="viaje" title="Logros del viaje"><span>🏆</span>Logros<small>${G.logros.filter(l => l.ok && LS.FAM_SEC[l.fam] === 'viaje').length}/${G.logros.filter(l => LS.FAM_SEC[l.fam] === 'viaje').length}</small></button><button data-a="viajeVista" data-v="avatar" title="Personaje, nivel ${C.nivel}"><span>${esc(S.config.avatar || '🥾')}</span>Personaje<small>nv ${C.nivel}</small></button><button data-a="viajeVista" data-v="pasaporte" title="Sellos del camino"><span>🛂</span>Sellos<small>${r.hitos.filter(x => x.km <= C.prog + 1e-9).length} sellos</small></button>${LS.CRONICA[r.id] ? `<button data-a="viajeVista" data-v="cronicas" title="Crónicas"><span>📖</span>Crónicas<small>${Object.keys(S.config.cronica || {}).length} notas</small></button>` : ''}<button data-a="viajeVista" data-v="saberes" title="El Archivo: ala del Camino"><span>🏛️</span>Archivo<small>camino</small></button></div></div>`;
+      <div class="vbar"><button data-a="logrosSec" data-s="viaje" title="Logros del viaje"><span>🏆</span>Logros<small>${G.logros.filter(l => l.ok && LS.FAM_SEC[l.fam] === 'viaje').length}/${G.logros.filter(l => LS.FAM_SEC[l.fam] === 'viaje').length}</small></button><button data-a="viajeVista" data-v="avatar" title="Personaje, nivel ${C.nivel}"><span>${esc(S.config.avatar || '🥾')}</span>Personaje<small>nv ${C.nivel}</small></button><button data-a="viajeVista" data-v="pasaporte" title="Sellos del camino"><span>🃏</span>Álbum<small>${r.hitos.filter(x => x.km <= C.prog + 1e-9).length} sellos</small></button>${LS.CRONICA[r.id] ? `<button data-a="viajeVista" data-v="cronicas" title="Crónicas"><span>📖</span>Crónicas<small>${Object.keys(S.config.cronica || {}).length} notas</small></button>` : ''}<button data-a="viajeVista" data-v="libro" title="${ui.perfil === 'tania' ? 'Historia de Hogwarts' : 'El Libro Rojo'}"><span>📕</span>Libro<small>${capitulosLibro(r).filter(c => C.prog >= c.hasta - 1e-9).length} cap.</small></button><button data-a="viajeVista" data-v="saberes" title="El Archivo: ala del Camino"><span>🏛️</span>Archivo<small>camino</small></button></div></div>`;
     // ubicación con pestañas
     const ut = ui.ubiTab || 'historia', x = r.hitos[C.idx];
     const datos = (x.datos || []).map((t, j) => ({ t, u: desbloqueoDato(r, C.idx, j) }));
     const nOk = datos.filter(z => z.u <= C.prog + 1e-9).length;
-    h += `<div class="card ubic">${escenaParada(r, C.idx, C.prog)}${LS.tiraTramo(r, C.prog, C.idx, { compania: true })}
+    const feV = LS.fechaEspecial ? LS.fechaEspecial(ui.perfil) : null;
+    if (feV) h += `<div class="card fecha-esp"><span class="crontipo">📅 Tal día como hoy</span><h3>${esc(feV.t)}</h3><p style="margin:4px 0 0">${esc(feV.x)}</p></div>`;
+    const compa = LS.companiaActual ? LS.companiaActual(r.id, C.prog) : [], idos = LS.encuentrosDe ? LS.encuentrosDe(r.id).filter(e => e.hasta != null && C.prog >= e.hasta) : [];
+    const compaHTML = compa.length || idos.length ? `<div class="compania"><span class="compania-tit">${ui.perfil === 'tania' ? 'Con Harry y contigo' : 'Tu compañía'}</span><div class="compania-lista">${compa.map(e => `<button class="compa" data-a="verEncuentro" data-id="${e.id}" title="${esc(e.n)}">${LS.emblemaSVG(e.emb, 'compa-emb')}<small>${esc(e.n)}</small></button>`).join('')}</div>${idos.length ? `<p class="small muted" style="margin:4px 0 0">Se despidieron: ${idos.map(e => `<button class="linkbtn" data-a="verEncuentro" data-id="${e.id}" data-t="desp">${esc(e.n)}</button>`).join(', ')}.</p>` : ''}</div>` : '';
+    h += `<div class="card ubic">${escenaParada(r, C.idx, C.prog)}${LS.tiraTramo(r, C.prog, C.idx, { compania: true, emblemas: compa.slice(-4).map(e => e.emb) })}${compaHTML}
       <div class="tabs2 t3"><button class="${ut === 'historia' ? 'on' : ''}" data-a="ubiTab" data-v="historia">📖 Historia</button><button class="${ut === 'perg' ? 'on' : ''}" data-a="ubiTab" data-v="perg">📜 Pergaminos ${datos.length ? `<small>${nOk}/${datos.length}</small>` : ''}</button><button class="${ut === 'prox' ? 'on' : ''}" data-a="ubiTab" data-v="prox">🔭 Lo que viene</button></div>
       <div class="ubibody">${ut === 'historia' ? `<p style="margin:0">${esc(x.texto)}</p>${C.idx === 0 && r.intro ? `<p class="small muted">${esc(r.intro)}</p>` : ''}`
         : ut === 'perg' ? (datos.length ? datos.map(z => z.u <= C.prog + 1e-9 ? `<div class="perg">📜 ${esc(z.t)}</div>` : `<div class="perg lock">🔒 Se desbloquea en el km ${fmtKm(z.u)} <span class="muted">(te faltan ${fmtKm(z.u - C.prog)} km)</span></div>`).join('') : '<p class="small muted">Esta parada no tiene pergaminos. ¡Sigue caminando!</p>')
           : r.hitos.slice(C.idx + 1, C.idx + 6).map((y, k) => { const P = LS.paradaInfo(r, C.idx + 1 + k); return `<div class="prox"><span class="pi" style="background:linear-gradient(${P.B.cielo[0]},${(P.B.suelo || P.B.cielo)[1]})">${P.icono}</span><div class="grow"><b>${k ? '???' : esc(y.nombre)}</b><div class="small muted">${esc(P.B.n)} · km ${fmtKm(y.km)}</div></div><span class="tag">${fmtKm(y.km - C.prog)} km</span></div>`; }).join('') || '<p class="small">🏁 ¡Has llegado al final de la ruta!</p>'}</div></div>`;
+    if (LS.resumenNocheHTML) { const hn = new Date().getHours(); h += `<button class="nochebtn${hn >= 19 || hn < 5 ? ' es' : ''}" data-a="verNoche"><span>🌙</span><b>${hn >= 19 || hn < 5 ? 'El resumen de la noche está listo' : 'Resumen del día'}</b><small>${esc(C.ruta.hitos[C.idx].nombre)} · ${fmtKm(kmDia(S.dias[hoy()]))} km hoy</small></button>`; }
+    if (LS.desvioDisponible) {
+      const dsp = LS.desvioDisponible(r.id, C.prog, S.config.desvios || {});
+      if (dsp) { const meta = Number(S.config.metaDia) || 4, kh = kmDia(S.dias[hoy()]), obj = meta + dsp.extra, pc = Math.min(100, kh / obj * 100);
+        h += `<div class="card desvio"><div class="desvio-cab">${LS.grabadoSVG ? LS.grabadoSVG(dsp.grab) : ''}<div class="grow"><span class="crontipo">🧭 Desvío posible · hasta el km ${fmtKm(dsp.hasta)}</span><h3>${esc(dsp.t)}</h3><p class="small" style="margin:4px 0 0">${esc(dsp.teaser)}</p></div></div><div class="progress" style="margin-top:10px"><i style="width:${pc.toFixed(0)}%"></i></div><p class="small muted" style="margin:6px 0 0">Para ir hoy: anda <b>${fmtKm(obj)} km</b> (tu meta y ${fmtKm(dsp.extra)} más). Llevas ${fmtKm(kh)}.</p></div>`; }
+    }
     h += tarjetaCronica(C);
     // retos de la semana del viaje
     h += tarjetaJefe(C);
     // mapa | diario
     const mt = ui.mapaTab || 'mapa';
     h += `<div class="card"><div class="tabs2"><button class="${mt === 'mapa' ? 'on' : ''}" data-a="mapaTab" data-v="mapa">🗺️ Mapa</button><button class="${mt === 'diario' ? 'on' : ''}" data-a="mapaTab" data-v="diario">📜 Diario de viaje</button></div>
-      ${mt === 'mapa' ? (r.id === 'anillo' && C.prog <= LS.MAPA_TM.hasta ? LS.mapaTierraMedia(r, C.prog) + '<p class="small muted" style="margin:6px 0 0">Desliza el mapa con el dedo. Lo que aún no has recorrido está por descubrir.</p>' : mapaSVG(r, C.prog, false, { rivales: G.rivales })) : diarioCompacto(r, C)}</div>`;
+      ${mt === 'mapa' ? (LS.tieneAtlas && LS.tieneAtlas(r) ? LS.atlasHTML(r, C.prog, { sel: (ui.atlasSel || {})[r.id], nombre: S.config.nombre || (ui.perfil === 'tania' ? 'Tania' : 'Juanjo'), perfil: ui.perfil, kmHoy: kmDia(S.dias[hoy()]), paseo: ui.atlasPaseo }) : r.id === 'anillo' && C.prog <= LS.MAPA_TM.hasta ? LS.mapaTierraMedia(r, C.prog) + '<p class="small muted" style="margin:6px 0 0">Desliza el mapa con el dedo. Lo que aún no has recorrido está por descubrir.</p>' : mapaSVG(r, C.prog, false, { rivales: G.rivales })) : diarioCompacto(r, C)}</div>`;
     return `<div class="wrap">${h}</div>`;
   }
   function diarioCompacto(r, C) {
@@ -2293,6 +2382,7 @@
         <div class="row wrapr"><button class="btn ghost sm" data-a="cambiarPerfil">Cambiar de persona</button><button class="btn ghost sm" data-a="salir">Cerrar sesión</button></div></div>`;
       return `<div class="wrap">${h}</div>`;
     }
+    if (LS.mundo) h += `<div class="card"><h2>🌦️ El mundo vivo</h2><p class="small" style="margin-top:-4px">La viñeta del sitio donde estás sigue tu hora: amanece, atardece y se hace de noche contigo. Si quieres, también el tiempo: si llueve donde estás tú, llueve en ${LS.JUG && LS.JUG.id === 'tania' ? 'Hogwarts' : 'la Comarca'}.</p><p class="small muted">La ubicación se guarda solo en este móvil, nunca en la nube. El tiempo viene de Open-Meteo.</p>${LS.mundo.activo() ? '<button class="btn ghost sm" data-a="mundoQuitar">Quitar el tiempo real</button>' : '<button class="btn sm" data-a="mundoActivar">Activar el tiempo real</button>'}</div>`;
     h += `<div class="card"><h2>⚙️ Ajustes</h2>
       <label class="f">Día de inicio del viaje</label><input type="date" data-cfg="inicio" value="${esc(c.inicio)}">
       ${LS.JUG.habito ? `<div class="kmrow"><div><label class="f">Precio de una cerveza (€)</label><input type="number" step="0.1" data-cfg="precioCerveza" value="${esc(c.precioCerveza)}"></div>
@@ -2736,6 +2826,16 @@
     } else if (M.m === 'hito') {
       const Rh = rutasDisponibles().find(x => x.id === M.rid), Ph = Rh ? LS.paradaInfo(Rh, M.i) : null;
       h = `<div class="reveal stack">${Rh ? `<div class="escenawrap">${LS.escenaSVG(Rh, M.i, { avatar: S.config.avatar || '🥾' })}</div><div class="tag" style="align-self:center">${Ph.icono} ${esc(Ph.B.n)}</div>` : `<div class="e">${esc(M.emoji || '📍')}</div>`}<div class="muted small">¡Has llegado a la parada ${M.n}!</div><h2>${esc(M.nombre)}</h2><p style="font-size:18px">${esc(M.texto)}</p><button class="btn block" data-a="cerrarModal">¡A seguir caminando!</button></div>`;
+    } else if (M.m === 'cromo') {
+      h = LS.cromoModalHTML(calc().ruta, M.i, M.f);
+    } else if (M.m === 'noche') {
+      h = LS.resumenNocheHTML(datosNoche(calc()));
+    } else if (M.m === 'encuentro') {
+      const e = LS.encuentrosDe(M.rid).find(z => z.id === M.id) || {}, une = M.tipo === 'une';
+      h = `<div class="reveal stack desvio-modal encuentro-modal ${une ? '' : 'adios'}"><div class="muted small">${une ? '🤝 Se une a tu compañía' : '🕯️ Se despide de la compañía'}</div><div class="desvio-grab">${LS.emblemaSVG(e.emb)}</div><h2 style="justify-content:center">${esc(e.n || '')}</h2><p class="crontxt" style="text-align:left">${esc((une ? e.une : e.desp) || '')}</p><p class="${ui.perfil === 'tania' ? 'firma-aurelia' : 'firma-tobias'}">${ui.perfil === 'tania' ? esc(LS.CRONISTA.corto) : '— ' + esc(LS.CRONISTA.corto)}</p><button class="btn block" data-a="cerrarModal">${une ? 'Seguir juntos' : 'Adiós'}</button></div>`;
+    } else if (M.m === 'desvio' || M.m === 'secreto') {
+      const lista = M.m === 'desvio' ? LS.desviosDe(M.rid) : LS.secretosDe(M.rid), x = lista.find(z => z.id === M.id) || {};
+      h = `<div class="reveal stack desvio-modal"><div class="muted small">${M.m === 'desvio' ? '🧭 Desvío cumplido · cromo especial para tu álbum' : '🗝️ Has encontrado un lugar secreto'}</div><div class="desvio-grab">${LS.grabadoSVG ? LS.grabadoSVG(x.grab) : ''}</div><h2 style="justify-content:center">${esc(x.t || '')}</h2><p class="crontxt" style="text-align:left">${esc(x.x || '')}</p><p class="${ui.perfil === 'tania' ? 'firma-aurelia' : 'firma-tobias'}">${ui.perfil === 'tania' ? esc(LS.CRONISTA.corto) : '— ' + esc(LS.CRONISTA.corto)}</p><button class="btn block" data-a="cerrarModal">${M.m === 'desvio' ? 'Volver a la ruta' : 'Guardar el secreto'}</button></div>`;
     } else if (M.m === 'perg') {
       h = `<div class="reveal stack"><div class="e">📜</div><div class="muted small">Pergamino desbloqueado · ${esc(M.hito)}</div><p style="font-size:19px;line-height:1.45">${esc(M.t)}</p>${M.mas > 0 ? `<p class="small muted">Y ${M.mas} ${M.mas === 1 ? 'pergamino más' : 'pergaminos más'} en tu Diario de viaje.</p>` : ''}<button class="btn block" data-a="cerrarModal">¡Qué interesante!</button><button class="btn ghost block" data-a="tab" data-t="viaje">Ver el Diario de viaje</button></div>`;
     } else if (M.m === 'logro') {
@@ -2826,6 +2926,7 @@
     B.dataset.visita = deVisita ? '1' : '';
     if (deVisita && listo && ui.perfil) h = `<div class="visitabar" role="status">👀 De visita · puedes mirarlo todo; no se cambia nada</div>` + h;
     B.dataset.sesion = ui.forja ? '1' : '';
+    try { B.dataset.ruta = esJugador(ui.perfil) && listo ? (calc().ruta || {}).id || '' : ''; } catch (e) { B.dataset.ruta = ''; }
     B.dataset.tab = esJugador(ui.perfil) ? (ui.logrosVista && LS.SECCIONES[ui.logrosVista] ? ui.logrosVista : ui.tab || 'hoy') : (ui.tab || '');
     B.classList.toggle('con-nav', h.includes('class="nav"'));
     if (esJugador(ui.perfil) && ['hoy', 'viaje', 'forja', 'cocina', 'nutri'].includes(ui.tab) && !ui.forja && !ui.viajeVista && !ui.forjaVista && !ui.logrosVista && !(ui.tab === 'cocina' && (ui.receta || ui.bcrear))) h = h.replace('<div class="wrap">', '<div class="wrap cols">');
@@ -2834,6 +2935,7 @@
     const mtm = document.querySelector('.mapatm');
     if (mtm && !mtm.dataset.ok) { mtm.dataset.ok = 1; const k = (mtm.querySelector('svg').getBoundingClientRect().width || 1000) / 1000; mtm.scrollLeft = Number(mtm.dataset.x) * k - mtm.clientWidth / 2; mtm.scrollTop = Number(mtm.dataset.y) * k - mtm.clientHeight / 2; }
     if (ui.crear === 'dibujo') { const pl = document.getElementById('artePlace'); if (pl) { const C = calc(); LS.arte.montar(pl, { bloqueado: k => { const b = LS.PEG_BLOQUEOS[k]; return !!(b && !b.ok(C)); }, onCambio: actualizarBotonEnviar }); } }
+    if (LS.atlasAnimar) setTimeout(LS.atlasAnimar, 40);
     comprobarHito();
   }
   function renderSeguro() {
@@ -2842,9 +2944,11 @@
     render();
   }
   document.addEventListener('focusout', () => setTimeout(() => { if (renderPendiente) render(); }, 0));
+  LS.alCambiarMundo = () => renderSeguro();
 
   function comprobarHito() {
     if (!esJugador(ui.perfil) || ui.modal || ui.forja || ui.paso != null) return;
+    if (S.cargado === false) return; // con Firebase, esperar a tener todos los datos
     const C = calc();
     if (!C.empezado && C.totalKm === 0) return;
     const vistos = S.config.vistos || {};
@@ -2868,6 +2972,45 @@
       setTimeout(() => { render(); confeti(['📜', '✨']); }, 50);
       return;
     }
+    // desvíos cumplidos y lugares secretos
+    if (LS.desviosDe) {
+      const rid = C.ruta.id, dv = S.config.desvios || {}, sv = S.config.secretos || {};
+      const meta = Number(S.config.metaDia) || 4, kh = kmDia(S.dias[hoy()]);
+      const dsp = LS.desvioDisponible(rid, C.prog, dv);
+      if (dsp && kh >= meta + dsp.extra) {
+        ui.modal = { m: 'desvio', id: dsp.id, rid };
+        setTimeout(() => store.setConfig({ desvios: { [dsp.id]: hoy() } }), 0);
+        setTimeout(() => { render(); confeti(['🧭', '🗺️', '✨']); }, 50);
+        return;
+      }
+      const SX = LS.secretosDe(rid);
+      if (SX.length && !sv['_' + rid]) { const p = { ['_' + rid]: hoy() }; SX.filter(x => x.km <= C.prog).forEach(x => p[x.id] = hoy()); setTimeout(() => store.setConfig({ secretos: p }), 0); }
+      else {
+        const nuevo = SX.find(x => x.km <= C.prog + 1e-9 && !sv[x.id]);
+        if (nuevo) {
+          ui.modal = { m: 'secreto', id: nuevo.id, rid };
+          setTimeout(() => store.setConfig({ secretos: { [nuevo.id]: hoy() } }), 0);
+          setTimeout(() => { render(); confeti(['🗝️', '✨']); }, 50);
+          return;
+        }
+      }
+    }
+    // encuentros: quién se une a tu compañía y quién se despide
+    if (LS.encuentrosDe) {
+      const rid = C.ruta.id, ev = S.config.encuentros || {}, EN = LS.encuentrosDe(rid);
+      if (EN.length && !ev['_' + rid]) { const p = { ['_' + rid]: hoy() }; EN.forEach(e => { if (e.km <= C.prog) p[e.id] = hoy(); if (e.hasta != null && e.hasta <= C.prog) p['x_' + e.id] = hoy(); }); setTimeout(() => store.setConfig({ encuentros: p }), 0); }
+      else {
+        const une = EN.find(e => e.km <= C.prog + 1e-9 && !ev[e.id]);
+        const desp = !une && EN.find(e => e.hasta != null && e.desp && e.hasta <= C.prog + 1e-9 && !ev['x_' + e.id]);
+        if (une || desp) {
+          const e = une || desp, k = une ? e.id : 'x_' + e.id;
+          ui.modal = { m: 'encuentro', id: e.id, rid, tipo: une ? 'une' : 'desp' };
+          setTimeout(() => store.setConfig({ encuentros: { [k]: hoy() } }), 0);
+          setTimeout(() => { render(); if (une) confeti(['🤝', '✨']); }, 50);
+          return;
+        }
+      }
+    }
     // medallas de la Compañía ganadas: ceremonia
     const mv = S.config.medallasVistas || {};
     const ganada = C.recibidos.find(i => i.tipo === 'medalla' && i.abierto && (i.data || {}).cond && !mv[i.id] && medallaGanada(i));
@@ -2890,13 +3033,18 @@
       }
     }
     // logros nuevos
-    const lv = S.config.logrosVistos || [];
+    // los vistos se guardan en la nube y, por si acaso, también en este móvil
+    const kLoc = 'la-senda-logros-' + ui.perfil;
+    let loc = []; try { loc = JSON.parse(lsGet(kLoc) || '[]'); } catch (e) { }
+    const lv = Array.from(new Set((S.config.logrosVistos || []).concat(loc)));
     const nuevos = C.G.logros.filter(l => l.ok && !lv.includes(l.id));
+    if (!nuevos.length && loc.length < lv.length) lsSet(kLoc, JSON.stringify(lv));
     if (nuevos.length) {
       const L1 = nuevos[nuevos.length - 1];
       const sig = C.G.logros.find(x => x.fam === L1.fam && !x.ok);
       ui.modal = { m: 'logro', sec: LS.FAM_SEC[L1.fam] || 'global', e: L1.e, med: L1.medalla, n: L1.n, d: L1.d, mas: nuevos.length - 1, sig: sig ? `${sig.n} (te faltan ${falta(sig)})` : '' };
-      setTimeout(() => store.setConfig({ logrosVistos: lv.concat(nuevos.map(x => x.id)) }), 0);
+      const todos = lv.concat(nuevos.map(x => x.id)); lsSet(kLoc, JSON.stringify(todos));
+      setTimeout(() => store.setConfig({ logrosVistos: todos }), 0);
       setTimeout(() => { render(); confeti(['🏆', L1.e, L1.medalla, '⭐']); }, 50);
     }
   }
@@ -2904,6 +3052,7 @@
     const p = {}; p[C.ruta.id] = C.G.perg.filter(x => x.ok).length;
     const upd = { pergVistos: p };
     if (inicial && !S.config.logrosVistos) upd.logrosVistos = C.G.logros.filter(l => l.ok).map(l => l.id);
+    if (upd.logrosVistos) lsSet('la-senda-logros-' + ui.perfil, JSON.stringify(upd.logrosVistos));
     setTimeout(() => store.setConfig(upd), 0);
   }
   function guardarVistos(id, idx) { const p = {}; p[id] = idx; setTimeout(() => store.setConfig({ vistos: p }), 0); }
@@ -2917,6 +3066,26 @@
     async cronicaLeida(d) { const p = {}; p[d.id] = hoy(); ui.alforjaExtra = false; await store.setConfig({ cronica: p }); confeti(['📜', '✒️']); toast('Nota leída: +3 XP de Viaje'); },
     alforjaExtra() { ui.alforjaExtra = true; render(); },
     verRecetas(d) { ui.tab = 'cocina'; ui.coc = 'recetas'; ui.busca = d.q; ui.receta = null; ui.modal = null; ui.viajeVista = null; window.scrollTo(0, 0); render(); },
+    atlasReg(d) { const r = calc().ruta; ui.atlasSel = Object.assign({}, ui.atlasSel, { [r.id]: d.v === 'mundo' ? 'mundo' : +d.v }); render(); },
+    atlasPaseo() { ui.atlasPaseo = kmDia(S.dias[hoy()]); render(); ui.atlasPaseo = null; },
+    leerVoz(d) {
+      if (ui.vozId === d.id) { LS.voz.parar(); ui.vozId = null; render(); return; }
+      const L = (LS.CRONICA[calc().ruta.id] || []).concat(LS.ALFORJA || []), e = L.find(x => x.id === d.id); if (!e) return;
+      ui.vozId = d.id; render();
+      LS.voz.leer(e.t + '. ' + textoCronica(e), () => { if (ui.vozId === d.id) { ui.vozId = null; render(); } });
+    },
+    mundoQuitar() { LS.mundo.desactivar(); toast('Listo: la viñeta solo seguirá la hora.'); render(); },
+    mundoActivar() { LS.mundo.activar(ok => { toast(ok ? 'Tiempo real activado: la viñeta seguirá el tiempo que hace donde estés.' : 'No se pudo saber dónde estás. Revisa el permiso de ubicación.'); render(); }); },
+    selloTab(d) { ui.selloTab = d.v; render(); },
+    verCromo(d) { const C = calc(); ui.modal = { m: 'cromo', i: +d.i, f: fechaCromo(C)(+d.i) }; render(); },
+    verNoche() { ui.modal = { m: 'noche' }; render(); },
+    nocheImagen() { const C = calc(); toast('Preparando la imagen…'); LS.imagenNoche(datosNoche(C)).then(r => { if (r === 'descargada') toast('Imagen guardada en descargas.'); }).catch(() => toast('No se pudo crear la imagen en este móvil.')); },
+    abrirTrama(d) { ui.tramaAbierta = Object.assign({}, ui.tramaAbierta, { [d.id]: 1 }); ui.tramaAnim = d.id; if (LS.sonido && LS.sonido.papel) LS.sonido.papel(6); render(); setTimeout(() => { ui.tramaAnim = null; }, 50); },
+    async tramaResp(d) { await store.setConfig({ tramaResp: { [d.q]: d.v } }); },
+    verDesvio(d) { ui.modal = { m: 'desvio', id: d.id, rid: calc().ruta.id }; render(); },
+    verSecreto(d) { ui.modal = { m: 'secreto', id: d.id, rid: calc().ruta.id }; render(); },
+    imprimirLibro() { document.body.classList.add('imprimiendo'); setTimeout(() => { try { window.print(); } catch (e) { } setTimeout(() => document.body.classList.remove('imprimiendo'), 500); }, 60); },
+    verEncuentro(d) { ui.modal = { m: 'encuentro', id: d.id, rid: calc().ruta.id, tipo: d.t === 'desp' ? 'desp' : 'une' }; render(); },
     mapaTab(d) { ui.mapaTab = d.v; render(); },
     diarioSel(d) { ui.diarioSel = Number(d.i); ui.diarioRuta = (calc().ruta || {}).id; render(); },
     viajeVista(d) { ui.viajeVista = d.v || null; ui.famAbierta = null; window.scrollTo(0, 0); render(); },

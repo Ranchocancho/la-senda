@@ -153,8 +153,11 @@ window.LS = window.LS || {};
   LS.tiraTramo = function (ruta, prog, idx, opts) {
     opts = opts || {};
     const a = ruta.hitos[idx], b = ruta.hitos[idx + 1]; if (!b) return '';
-    const L = (LS.lugaresTramo ? LS.lugaresTramo(ruta.id) : []).filter(l => l.km > a.km && l.km < b.km);
     const W = 360, x0 = 28, x1 = 332, X = km => x0 + (x1 - x0) * Math.max(0, Math.min(1, (km - a.km) / Math.max(1, b.km - a.km)));
+    // v50: sin nombres repetidos ni pisados: cada fila deja 84 px entre rótulos
+    const vistos = new Set([a.nombre, b.nombre]), ult = [-1e9, -1e9];
+    const L = (LS.lugaresTramo ? LS.lugaresTramo(ruta.id) : []).filter(l => l.km > a.km && l.km < b.km).filter(l => { if (vistos.has(l.n)) return false; vistos.add(l.n); return true; })
+      .filter(l => { const x = X(l.km), f = x - ult[0] >= 84 ? 0 : x - ult[1] >= 84 ? 1 : -1; if (f < 0 || x < x0 + 30 || x > x1 - 30) return false; ult[f] = x; l._f = f; return true; });
     const px = X(prog);
     let s = `<path d="M0 66c60-6 120 4 180 0s120-8 180 0v54H0z" fill="#cfdcae"/><path d="M${x0} 78C${x0 + 80} 72 ${x1 - 80} 84 ${x1} 78" fill="none" stroke="#e8d3a8" stroke-width="9"/>`;
     s += `<path d="M${x0} 78C${x0 + 80} 72 ${x1 - 80} 84 ${x1} 78" fill="none" stroke="#8b2e1f" stroke-width="2" stroke-dasharray="2 4"/>`;
@@ -162,12 +165,14 @@ window.LS = window.LS || {};
     L.forEach((l, i) => {
       const x = X(l.km), ok = l.km <= prog;
       s += `<circle cx="${x.toFixed(1)}" cy="78" r="3.2" fill="${ok ? '#8b2e1f' : '#efe2c4'}"/>`;
-      const y = i % 2 ? 104 : 54;
-      txt += `<text x="${x.toFixed(1)}" y="${y}" text-anchor="middle" font-family="Cardo, Georgia, serif" font-size="9.5" font-style="italic" fill="#3a2816" fill-opacity="${ok ? .9 : .55}">${l.n.replace(/[<&>]/g, '')}</text><path d="M${x.toFixed(1)} ${i % 2 ? 84 : 72}V${i % 2 ? 96 : 58}" stroke="#3a2816" stroke-width=".5" opacity=".4"/>`;
+      const y = l._f ? 104 : 54;
+      txt += `<text x="${x.toFixed(1)}" y="${y}" text-anchor="middle" font-family="Cardo, Georgia, serif" font-size="9.5" font-style="italic" fill="#3a2816" fill-opacity="${ok ? .9 : .55}">${l.n.replace(/[<&>]/g, '')}</text><path d="M${x.toFixed(1)} ${l._f ? 84 : 72}V${l._f ? 96 : 58}" stroke="#3a2816" stroke-width=".5" opacity=".4"/>`;
     });
+    for (let x = x0 + 10, k = 0; x < px - 14; x += 9, k++) { const y = 78 + (k % 2 ? 2.6 : -2.6) + Math.sin((x - x0) / 60) * 1.2; s += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="2" ry="1.1" fill="#5a3e22" fill-opacity=".55" stroke="none"/>`; }
     s += `<circle cx="${x0}" cy="78" r="6" fill="#8b2e1f"/><circle cx="${x1}" cy="78" r="6" fill="${prog >= b.km ? '#8b2e1f' : '#f3d36b'}"/>`;
     const fig = (k, dx, sz) => LS.piezaURL ? `<image href="${LS.piezaURL(k)}" x="${(px + dx - sz / 2).toFixed(1)}" y="${80 - sz}" width="${sz}" height="${sz}"/>` : '';
-    const comp = (opts.compania ? fig('mar', -26, 26) + fig('lucia', -14, 28) : '') + fig('papa', 0, 34);
+    const emb = (opts.emblemas || []).map((n, k, a) => { const x = px - 40 - (a.length - 1 - k) * 17, inner = LS.emblemaInterno ? LS.emblemaInterno(n) : ''; return inner ? `<g transform="translate(${(x - 8).toFixed(1)} 62) scale(.25)"><circle cx="32" cy="32" r="31" fill="#f6ecd4" stroke="#3a2816" stroke-width="3"/><g stroke="#2a1d14" stroke-width="2" stroke-linejoin="round">${inner}</g></g>` : ''; }).join('');
+    const comp = emb + (opts.compania ? fig('mar', -26, 26) + fig('lucia', -14, 28) : '') + fig('papa', 0, 34);
     return `<svg class="tira" viewBox="0 0 ${W} 120" role="img" aria-label="Tramo actual">${tinta(s, 1)}${txt}
       <text x="${x0}" y="16" font-family="Cardo, Georgia, serif" font-size="10" font-weight="700" fill="#3a2816">${a.nombre.replace(/[<&>]/g, '').slice(0, 30)}</text><text x="${x1}" y="16" text-anchor="end" font-family="Cardo, Georgia, serif" font-size="10" font-weight="700" fill="#3a2816">${b.nombre.replace(/[<&>]/g, '').slice(0, 30)}</text>
       <text x="${W / 2}" y="30" text-anchor="middle" font-family="Cardo, Georgia, serif" font-size="9" fill="#7a5a3a">km ${Math.round(a.km)} → ${Math.round(b.km)} · te faltan ${Math.max(0, b.km - prog).toFixed(1).replace('.', ',')} km</text>${comp}</svg>`;

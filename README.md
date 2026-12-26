@@ -284,6 +284,162 @@ Pensada para protrusión lumbar, menisco degenerativo en la rodilla derecha y so
 - **En cada receta, «🛡️ Lo que te da este plato»:** qué franjas del escudo llena, las barras de nutrientes y los ingredientes con enlace a su ficha.
 - Las pipas y semillas cuentan como frutos secos.
 
+## Novedades v57 · La compañía y las runas
+
+- **🤝 Encuentros.** Los personajes se unen a tu compañía al llegar a su kilómetro, con un aviso y unas palabras del cronista. Cuando les toca, se despiden.
+  - En el Anillo (12):
+    - Sam y Pippin desde el principio, Merry en Los Gamos y Trancos en Bree;
+    - Bill el poney, que se despide en las puertas de Moria;
+    - Gandalf, Legolas, Gimli y Boromir en Rivendel;
+    - Sméagol en las Emyn Muil, Faramir en Ithilien y las águilas al final.
+  - En los cursos (12): Hagrid, Hedwig, Ron, Hermione, Neville, Dumbledore, Dobby, Ginny, Fawkes, Lupin, Sirius y Luna.
+  - No se dibuja a ningún personaje: cada uno tiene un **emblema**, un objeto suyo dibujado a tinta (la sartén de Sam, el arco de Legolas, el sombrero de Gandalf, el calcetín de Dobby, las gafas de Luna…).
+  - En Viaje, debajo de la cinta del tramo, aparece «Tu compañía» con los que van contigo y los que se despidieron. Tocando cada emblema se relee su nota. Los últimos cuatro te siguen en la cinta.
+- **ᚱ Runas.** Hay una fuente de runas dibujada para la app (dominio público). Las runas transcriben el español según suena, como hizo Tolkien en el mapa de Thror.
+  - Tobías usa las runas anglosajonas, las de El hobbit. Aurelia usa el futhark antiguo, el de Runas Antiguas.
+  - Aparecen en el margen inferior de cada mapa del atlas (el nombre de la región; en el mapa general, una frase), en las firmas de los cronistas, en el lacre y el pergamino del ritual y en la portada del Libro.
+  - Al pasar o mantener el dedo encima, se lee en castellano.
+- **Firebase:** sin cambios.
+
+## Novedades v56 · Desvíos, secretos, el Libro Rojo y el calendario de verdad
+
+- **🧭 Desvíos** (10 en el Anillo y 8 en los cursos). Son sitios que la ruta se salta. Cuando entras en su tramo, aparece en Viaje una tarjeta con lo que hay que andar.
+  - Si ese día andas tu meta y unos kilómetros más (2–4 según el sitio), el cronista te lleva: nota especial y cromo dorado en el álbum.
+  - Si dejas atrás el tramo sin hacerlo, el desvío se pierde.
+  - Del Anillo: el Árbol de la Fiesta, la casa de Tom Bombadil, Fornost, la Sala del Fuego, Ost-in-Edhil, los Campos Gladios, la casa de Bárbol, el Abismo de Helm, Minas Tirith y la sombra de Barad-dûr.
+  - De los cursos: el zoo, la sala común, las cocinas, la lechucería (la casa de Aurelia), la Sección Prohibida, Cabeza de Puerco, Sortilegios Weasley y la boda de Bill y Fleur.
+- **🗝️ Lugares secretos** (13 y 10). Son kilómetros que esconden algo y no avisan: al pasar, aparece la sorpresa.
+  - Algunos son del libro: la runa de Gandalf, el broche de Tom, las letras de luna, el escalón trampa, la aldaba de Ravenclaw…
+  - Otros son de la propia historia del cronista: la pluma de garza de Tobías, el eco de Amon Lhaw…
+  - El álbum muestra cuántos llevas.
+- **📕 El Libro Rojo / Historia de Hogwarts.** Es un botón nuevo, «Libro», en Viaje. Cada región terminada (o cada curso, en el caso de Tania) es un capítulo con:
+  - fechas, kilómetros, días andando y el mejor día;
+  - las ilustraciones de las paradas;
+  - los capítulos de la historia del cronista leídos en ese tramo;
+  - los desvíos y secretos.
+  
+  Al final del libro aparecen tus respuestas a las preguntas de la historia. Se puede imprimir o guardar en PDF.
+- **📅 El calendario de verdad.** En las fechas de los libros hay una nota especial en Viaje y la viñeta se adorna:
+  - Anillo: el cumpleaños de Bilbo y Frodo con fuegos de Gandalf, el 25 de marzo, la Compañía saliendo de Rivendel por Navidad…
+  - Cursos: Halloween con calabazas y murciélagos, el 1 de septiembre, los cumpleaños de Harry, Ron, Hermione, Neville y Snape, la batalla del 2 de mayo…
+  - Para los dos: San Juan, el Día del Libro y Reyes.
+- **🌙 La luna de esta noche,** la de verdad y en su fase, en el cielo de la viñeta, con su nombre en la línea del mundo vivo.
+- **Firebase:** sin cambios.
+
+## Novedades v55 · La historia de los cronistas
+
+Tobías y Aurelia tienen ahora una historia propia, contada por capítulos a lo largo del camino. Los capítulos aparecen en la crónica en su kilómetro, como el resto de notas.
+
+- **📕 Tobías, «La carta de Amapola» (35 capítulos).** Hace cuarenta años, Tobías no se atrevió a salir de viaje hacia las Torres Blancas con su mejor amiga, Amapola, y desde entonces lleva en la alforja una carta suya sin abrir.
+  - Sigue a Frodo para aprender a ser valiente.
+  - Por el camino aprende a silbar, pregunta por ella a un elfo en Rivendel y le escribe una carta que no envía.
+  - Le promete al caminante que abrirá la carta en el Monte del Destino.
+- **✉️ Aurelia, «La carta sin entregar» (28 capítulos).** Desde una noche de tormenta de 1981, Aurelia guarda una carta de Eulalia, una alumna de Hufflepuff, para su hermano pequeño Tomás, un squib. La familia desapareció durante la guerra.
+  - Aurelia sigue pistas: el heladero del Callejón Diagon, un viaje al faro de Fisterra, una relojería de Yorkshire.
+  - La entrega el último día, en el andén nueve y tres cuartos.
+- **Preguntas que vuelven.** Algunos capítulos hacen una pregunta. Tobías pregunta qué llevarías en la alforja, qué te cuesta más y con quién harías un camino largo. Aurelia, qué casa te tocaría, qué animal te llevarías y a quién escribirías una carta. Las respuestas reaparecen más adelante en la historia, y en el final de cada una.
+- **El cartero.** Los capítulos llegan cerrados:
+  - Los de Aurelia, en un sobre con sello de lacre que trae una lechuza volando.
+  - Los de Tobías, en una hoja de su diario atada con un cordel y sellada con una amapola.
+  
+  Al abrirlos, suena el papel y la carta se despliega.
+- **En el cuaderno** hay una sección nueva con los capítulos leídos, en orden, para releer la historia entera.
+- **Firebase:** sin cambios. Las respuestas se guardan con el resto de los ajustes de cada libreta.
+
+## Novedades v54 · Raíces y De aquí
+
+Hay dos tipos de nota nuevos para los dos cronistas. Se leen en la crónica del camino, en el kilómetro donde vienen a cuento.
+
+- **🌱 Raíces: de dónde viene cada cosa** (32 de Tobías y 25 de Aurelia).
+  - Para Tobías: el anillo maldito de Andvari y la espada rota de los Volsungos, el anillo de Giges de Platón, el anillo de Silviano que estudió el propio Tolkien, el puente que rompe el gigante de fuego, Soria Moria, el Otro Mundo irlandés, «orþanc enta geweorc», Beowulf y Rohan, Macbeth y los ents…
+  - Para Aurelia: Koschéi el Inmortal y los horrocruxes, Narciso y el espejo de Oesed, Licaón y Lupin, la Madre del Saúco, el gólem, abracadabra, Merlín, los nombres que esconden mitos (Dumbledore, Sirius, Hermione, Minerva)…
+- **🏡 De aquí: el folklore de España** que se parece a lo que estás viviendo (18 de Tobías y 19 de Aurelia).
+  - Para Tobías: el cuélebre, el trasgu, las xanas, los mouros y las mámoas, el ojáncanu, el nuberu, Mari, Basajaun, las lamias, la Santa Compaña, Guayota y el Teide, Las Médulas, Roncesvalles y el Camino de Santiago.
+  - Para Aurelia: las meigas, Zugarramurdi, la cueva de Salamanca, el marqués de Villena, el basilisco de Madrid, el Coco, el lobishome, Sant Jordi, el Samaín, el Olentzero y el Tió, el Ratoncito Pérez, el busgosu…
+- **Cómo se ven.** Cada nota lleva un grabado a tinta al estilo de los bestiarios antiguos (23 dibujos propios). Las de Raíces indican su fuente («📚 Saga de los Volsungos, s. XIII»). Las de De aquí llevan un mapita de España con el sitio marcado, incluidas Canarias y Baleares.
+- Todo está escrito con palabras propias; las fuentes antiguas son de dominio público.
+- **Firebase:** sin cambios.
+
+## Novedades v53 · Más mapa, mejores viñetas y el ambiente de cada sitio
+
+- **Ocho regiones en el atlas del Anillo** en lugar de cinco. Los dos tramos más largos se han partido:
+  - «Lórien y el Río Grande» pasa a ser **Lothlórien** (el Espejo, el Nimrodel, el vado de cuerdas, Cerin Amroth, Caras Galadhon) y **El Río Grande** (el Campo de Celebrant, Sarn Gebir, el porteo, los Argonath, Nen Hithoel, Rauros).
+  - «Hacia Mordor» pasa a ser **Emyn Muil y las Ciénagas** (el precipicio, las Ciénagas, Dagorlad, la Puerta Negra), **Ithilien** (Henneth Annûn, la Encrucijada, Minas Morgul, las escaleras, con Osgiliath y Minas Tirith al otro lado del río) y **Mordor** (Cirith Ungol, la torre, el Morgai, Gorgoroth, Barad-dûr y el Monte del Destino).
+  - El mapa de la Tierra Media muestra ahora las ocho zonas.
+- **Viñetas nuevas para Tania:**
+  - Los dementores: el vagón helado y la luz del patronus.
+  - Los horrocruxes: los seis objetos con su humo verde.
+  - La Cámara de los Secretos: los pilares de serpientes, la estatua, el basilisco y el fénix.
+  - La visita de Dobby y Tía Marge, que antes repetían el dibujo de Privet Drive.
+- **El ambiente de cada sitio.** Mientras miras el mapa suena un fondo muy suave, creado por la propia app:
+  - el arroyo de la Comarca;
+  - las campanillas de Lórien;
+  - el río;
+  - las ranas de las Ciénagas;
+  - el retumbar y el fuego de Mordor;
+  - el rumor de Londres;
+  - el castillo con su chimenea;
+  - pájaros de día, y grillos y búhos de noche.
+  
+  Se para al salir del mapa o al cerrar la app.
+- **Volumen.** El botón 🔊 del pie del mapa abre dos controles: Efectos (papel, pluma, lacre) y Ambiente, cada uno de 0 a 100, más «Silenciar todo». El volumen se guarda en el móvil.
+- **Firebase:** sin cambios.
+
+## Novedades v52 · Lectura para cada día
+
+- **Tobías escribe mucho más.** Hay 174 notas nuevas del camino, de Bree al Monte del Destino, así que en total son 439: una cada 6,5 km de media. Antes salía una cada 11 km.
+  - Rellenan los huecos más largos, como las Tierras Solitarias, Acebeda, el Anduin, las Ciénagas y Mordor.
+  - Hay más notas de tipo «Mientras tanto» (Edoras, el Abismo de Helm, los ents, el Pelennor, las Casas de Curación) para seguir lo que pasa a la vez en Rohan y Gondor.
+- **La alforja de Tobías tiene 57 notas nuevas** (126 en total): la vida del señor Tolkien, palabras élficas, los Días Antiguos, pueblos y bestias, cocina sana al estilo hobbit, las películas y consejos de caminante.
+- **Más pergaminos para Tania.** Hay tres datos curiosos más en cada una de sus 47 paradas (141 nuevos). Ahora cada parada tiene cinco y se desbloquean a medida que anda, igual que los pergaminos del Anillo.
+- Todo está escrito con palabras propias, sin copiar texto de los libros.
+- **Firebase:** sin cambios.
+
+## Novedades v51 · El pergamino vivo
+
+- **El ritual de cada día.** La primera vez que abres el mapa cada día, está doblado y cerrado.
+  - Papá rompe el lacre de Tobías: el sello se parte en dos y el mapa se despliega por sus pliegues.
+  - Tania toca el pergamino y la tinta dormida de Aurelia despierta desde donde ha puesto el dedo.
+  - Al llegar a una región nueva, el ritual vuelve a salir aunque ya se haya hecho ese día, y anuncia la región.
+- **Papel de verdad.** Los pliegues quedan marcados. Al inclinar el móvil (o mover el ratón) el mapa se ladea y la luz resbala por el papel. Al cambiar de región, el papel pasa como una hoja.
+- **La vela.** De noche el mapa se queda a oscuras y lo alumbra una vela. Empieza donde estás y sigue tu dedo. Se apaga con el botón 🕯️ del pie.
+- **Sonido.** Suenan el papel, la pluma mientras se dibuja el trazo, el viento en las Montañas y en Mordor, el lacre al partirse y una lechuza de noche en Hogwarts.
+  - Todo está sintetizado en la propia app, sin archivos de nadie.
+  - Se quita con el botón 🔊 del pie del mapa.
+- Si el móvil tiene activado «reducir movimiento», no hay animaciones.
+- **Firebase:** sin cambios.
+
+## Novedades v50 · El atlas, el mundo vivo y el álbum de cromos
+
+- **Atlas por regiones.** El mapa en zigzag desaparece. Cada camino es ahora un atlas dibujado a mano, por regiones:
+  - El Anillo: la Comarca, Eriador, las Montañas Nubladas, el Río Grande y Mordor, además de un mapa de toda la Tierra Media.
+  - Los siete cursos: Little Whinging, Londres, Hogwarts y el campo, además de un mapa de Gran Bretaña con la ruta del expreso.
+  - Lo que aún no has andado queda bajo la niebla.
+  - El trazo se dibuja solo desde la última vez que miraste el mapa, y el botón «Ver el paseo de hoy» repite lo andado hoy.
+  - Todos los mapas son dibujos propios. Los de las películas y los libros tienen derechos de autor y no se pueden copiar.
+- **Letras y estilo de cada mundo.** El Anillo usa Almendra, Uncial e IM Fell, con tinta sepia. Hogwarts usa Cinzel y EB Garamond, con granate. Las letras van dentro de la app (licencia OFL) y funcionan sin conexión.
+- **Viñetas nuevas.** Hay doce escenas a plumilla nuevas para el Anillo, de Lothlórien al Monte del Destino. Las 47 paradas de los siete cursos tienen su propia viñeta: Privet Drive, el andén, el Gran Comedor, el autobús noctámbulo, el cementerio, Grimmauld Place, la cueva, la batalla y muchas más.
+- **El mundo vivo.** La viñeta sigue tu hora: amanece, atardece y se hace de noche contigo. Si lo activas en Ajustes, también sigue el tiempo real: si llueve donde estás, llueve en la Comarca.
+  - El tiempo viene de Open-Meteo (gratis, sin clave).
+  - La ubicación se guarda solo en el móvil, nunca en Firebase.
+- **Álbum de cromos.** «Sellos» pasa a ser «Álbum». Cada parada alcanzada deja un cromo ilustrado con su fecha, y los dorados abren una región nueva del mapa. Los sellos siguen en su pestaña.
+- **Resumen de la noche.** Hay un botón nuevo en Viaje que, a partir de las 19:00, avisa de que el resumen está listo. El resumen muestra:
+  - dónde duermes;
+  - los km y pasos del día;
+  - el trozo de mapa andado, animado;
+  - una línea del cronista con su firma.
+  
+  Con «Guardar imagen» se crea una tarjeta para guardarla o mandarla a la familia.
+- **Voz del cronista.** El botón 🔊 de cada crónica la lee en voz alta, con la voz en español del móvil.
+- **Firmas.** Las crónicas llevan la firma de Tobías o de Aurelia.
+- **Cinta del tramo más limpia.** Ya no salen nombres repetidos ni pisados, y quedan huellas detrás de ti.
+- **Firebase:** sin cambios.
+
+## Novedades v49 · Los logros ya no se repiten al abrir
+
+- Arreglado: al abrir la app, los logros ya conseguidos volvían a celebrarse. Pasaba porque la app comprobaba los logros antes de que llegaran todos los datos de Firebase. Ahora espera a tener la configuración, los días y los retos antes de celebrar nada (también hitos, pergaminos y retos).
+- Además, cada móvil guarda su propia copia de los logros ya vistos, por si la nube tarda.
+
 ## Novedades v48 · Aurelia, casi una carta al día
 
 - **131 cartas más** de Aurelia por los siete cursos: de 182 a 313, nunca más de 16 km sin carta.

@@ -1,0 +1,7 @@
+Cinzel (Natanael Gama), Pinyon Script (Nicole Fally), Grenze Gotisch (Omnibus-Type) y EB Garamond (Georg Duffner, Octavio Pardo)
+se distribuyen con la SIL Open Font License 1.1: https://openfontlicense.org
+Uncial Antiqua, Almendra e IM Fell English se cargan desde Google Fonts (también con la SIL Open Font License 1.1).
+
+
+senda-runas.woff: fuente de runas dibujada para La Senda (trazos rectos al estilo de las runas talladas).
+Obra propia, dedicada al dominio público (CC0). Se puede usar, copiar y modificar sin restricciones.
