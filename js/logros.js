@@ -58,6 +58,8 @@ window.LS = window.LS || {};
     v => `${v} ${v === 1 ? 'sesión' : 'sesiones'}`, v => `Completa ${v} ${v === 1 ? 'sesión' : 'sesiones'} de ejercicio`, { 20: 'Herrero', 100: 'Maestro herrero' });
   fam('forjaTipos', '🧰', 'Sesiones distintas', 'sesionesTipos', [2, 3, 4, 5, 6, 7],
     v => `${v} tipos de sesión`, v => `Prueba ${v} sesiones distintas de la Forja`);
+  fam('taichi', '☯️', 'La forma de tai chi', 'taiForma', [1, 3, 5, 8, 10],
+    v => v === 10 ? 'La forma completa' : `${v} ${v === 1 ? 'movimiento' : 'movimientos'} de tai chi`, v => v === 10 ? 'Aprende los 10 movimientos de la forma de tai chi' : `Aprende ${v} ${v === 1 ? 'movimiento' : 'movimientos'} de la forma de tai chi`, { 1: 'Primer movimiento', 10: 'Maestro de la forma' });
   fam('espalda', '🧍', 'Cuidando la espalda', 'diasEspalda', [1, 3, 7, 14, 21, 30, 45, 60, 90, 180],
     v => `${v} ${v === 1 ? 'día' : 'días'} anotando`, v => `Anota cómo está tu espalda ${v} ${v === 1 ? 'día' : 'días'}`);
 
@@ -130,7 +132,7 @@ window.LS = window.LS || {};
   };
   LS.FAM_SEC = {
     km: 'viaje', kmSemana: 'viaje', kmDia: 'viaje', pasos: 'viaje', racha: 'viaje', diasMeta: 'viaje', finde: 'viaje', hitos: 'viaje', perg: 'viaje', rutas: 'viaje', jefes: 'viaje',
-    forja: 'forja', diasForja: 'forja', forjaTipos: 'forja', espalda: 'forja', series: 'forja', semFuerza: 'forja', minFuerza: 'forja', diez: 'forja', gremio: 'forja', kilos: 'forja', cintura: 'forja',
+    forja: 'forja', diasForja: 'forja', forjaTipos: 'forja', taichi: 'forja', espalda: 'forja', series: 'forja', semFuerza: 'forja', minFuerza: 'forja', diez: 'forja', gremio: 'forja', kilos: 'forja', cintura: 'forja',
     comida5: 'cocina', platos: 'cocina', verduras: 'cocina', frutas: 'cocina', legumbre: 'cocina', pescado: 'cocina', recetas: 'cocina', favs: 'cocina', batch: 'cocina', lecciones: 'cocina', terminos: 'cocina', retoComida: 'cocina', sobrio: 'cocina', sobrioTot: 'cocina', euros: 'cocina', ganas: 'cocina',
     misiones: 'global', perfectos: 'global', nivel: 'global', lecturas: 'global', regalos: 'global', sellos: 'global', retos: 'global', retosSem: 'global', fechas: 'global'
   };

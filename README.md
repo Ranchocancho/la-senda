@@ -284,6 +284,36 @@ Pensada para protrusión lumbar, menisco degenerativo en la rodilla derecha y so
 - **En cada receta, «🛡️ Lo que te da este plato»:** qué franjas del escudo llena, las barras de nutrientes y los ingredientes con enlace a su ficha.
 - Las pipas y semillas cuentan como frutos secos.
 
+## Novedades v46 · La forma de tai chi
+
+- **El tai chi del domingo crece contigo**: cada sesión enseña un movimiento nuevo y repasa los anteriores. En 10 sesiones se aprende una forma completa; después se hace seguida, de principio a fin. Dura de 15 a 30 minutos.
+- **10 movimientos nuevos** en postura alta (amable con el menisco): abrazar el árbol, separar la crin del caballo, la grulla abre las alas, cepillar la rodilla, tocar el laúd, repeler al mono, la cola del gorrión, el gallo dorado, empujar la montaña y cerrar.
+- **Sello de la forma** al terminar cada lección y logros nuevos («Maestro de la forma» al completarla).
+- Tai chi **todos los domingos** de la temporada; **Tania, dos días por semana**.
+- **3 lecturas nuevas** en «Formas de moverse»: el tai chi y la espalda (Hall 2011), por qué la postura alta protege el menisco y por qué aprender una forma (Wang 2009).
+
+## Novedades v45 · Formas de moverse (con ciencia)
+
+- **Tai chi suave**: 4 ejercicios nuevos (subir y bajar los brazos, pasar el peso, manos como nubes y paso del gato) y una sesión de 10 minutos. Sale el domingo en los dos primeros actos de la Campaña.
+- **«Por qué funciona»** en la ficha y en el reproductor de cada ejercicio: una frase con lo que dice la ciencia y un botón para leer más.
+- **Tomo nuevo en el Archivo, «Formas de moverse»** (Ala del Cuerpo): 8 lecturas con su estudio. Isométricos y rodilla (Ding 2024), isométricos y tensión arterial (Edwards 2023), bajar despacio (Čretnik 2022), tai chi frente a fisioterapia (Wang 2016), equilibrio y caídas (Cochrane 2019), ratos cortos de movimiento (Stamatakis 2022), cada kilo y la rodilla (Messier 2005) y levantarse del suelo (Burton 2023).
+
+## Novedades v44 · Contra la pared
+
+- **15 ejercicios nuevos**, casi todos con una pared y sin material: empujar la pared como un coche (isométrico), deslizar por la pared, sentadilla alta en pared con cojín, bisagra tocando la pared, rodilla contra la pared, dead bug empujando la pared, puente con los pies en la pared, piernas en la pared, gemelo en la pared, brazos en Y, flexiones con codos pegados, press Pallof con goma, jalón con toalla, remo a una mano apoyado (con una garrafa) y paseo con una bolsa.
+- **Sesión nueva «La muralla»** (18 min): todo de pie contra la pared, sin suelo. Entra una vez por semana desde el Acto II.
+- Las sesiones de siempre suman estos ejercicios como alternativas que rotan cada semana.
+
+## Novedades v43 · La Forja, más variada y más amable con la rodilla
+
+- **Nunca el mismo ejercicio dos veces en una sesión.** Antes podía tocar, por ejemplo, el gato dos veces seguidas con repeticiones distintas. Ahora, si dos huecos coinciden, la app elige otro ejercicio equivalente. El gato sentado y el de cuatro patas cuentan como el mismo, y tampoco se repite nada dos pasos seguidos.
+- **«Lado derecho» y «lado izquierdo» en un solo paso**, «por lado», con el tiempo de los dos.
+- **21 ejercicios nuevos**, casi todos en el suelo o de pie con apoyo, sin arrodillarse ni impacto: bombeo de tobillos, basculación de pelvis, apretar un cojín, clavar los talones, deslizar el talón, puente con marcha, ángel en el suelo y en la pared, almeja, aductor de lado, plancha lateral en la pared, patada atrás boca abajo y de pie, curl de talón boca abajo y de pie, nadador alterno, gato-camello sentado, cojín entre las rodillas sentado, equilibrio en línea, paso atrás con brazos y puñetazos al techo.
+- **Bajar y subir del suelo** como habilidad: dos ejercicios con silla y cojín, por etapas.
+- **Sesión nueva «Suelo amable»** (20 min): empieza bajando al suelo y acaba levantándose. Entra una vez por semana en cada acto de la Campaña.
+- **Más variedad semana a semana**: cada hueco de las sesiones suma alternativas equivalentes que van rotando. El gato de rodillas pasa a ser la alternativa; por defecto sale el gato sentado.
+- La silueta de zonas reconoce aductores, parte alta de la espalda y movilidad de rodilla.
+
 ## Novedades v42 · Comprobar conexión
 
 - En Ajustes hay una tarjeta **📡 Comprobar conexión**: dice si la app está instalada, si funciona sin internet y, con un botón, prueba Firebase paso a paso (configuración, sesión, leer y escribir una nota de prueba que se borra al momento). En el móvil de Tania prueba también su libreta.

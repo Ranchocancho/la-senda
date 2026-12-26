@@ -957,3 +957,13 @@ details.card.comehoy > summary .tag { flex: none; }
 .cxlist { list-style: none; padding: 0; margin: 0 0 12px; }
 .cxlist .cx { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px dashed rgba(90, 60, 20, .25); }
 .cxlist .cx > span:first-child { flex: none; font-size: 18px; }
+/* v45 · «Por qué funciona» en la ficha de cada ejercicio */
+button.ciencia { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; margin: 4px 0 12px; padding: 10px 12px; border-radius: 12px; border: 1.5px solid #8fb39b; background: #eef6ef; color: #23402c; font: inherit; font-size: 14px; line-height: 1.35; cursor: pointer; }
+button.ciencia .ce { font-size: 22px; flex: none; }
+button.ciencia .cv { flex: none; font-weight: 700; color: #2f5a3d; }
+/* v46 · sello de la forma de tai chi */
+.taisello{margin:12px auto 4px;max-width:360px;padding:10px 12px;border:2px dashed #3e6b5a;border-radius:12px;background:#eef5ef;text-align:center}
+.taisello b{display:block;font-size:17px;margin:2px 0 6px;color:#2c5143}
+.taidots{display:flex;justify-content:center;gap:5px;margin:4px 0 6px}
+.taidots i{width:14px;height:14px;border-radius:50%;border:2px solid #3e6b5a;background:transparent}
+.taidots i.on{background:#3e6b5a}

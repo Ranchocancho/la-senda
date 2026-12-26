@@ -291,7 +291,7 @@
     let hitosTot = 0;
     o.rutas.forEach(r => { const p = r.id === o.ruta.id ? o.prog : ((hist.find(x => x.id === r.id) || {}).prog || 0); hitosTot += r.hitos.filter((h, i) => i > 0 && h.km <= p + 1e-9).length; });
     Object.assign(st, {
-      kmDiaMax, pasosDiaMax, diasMeta, diasEspalda, dias55, diasPlatos, sellosEpicos, sesiones, sesionesTipos: tipos.size, fechas,
+      kmDiaMax, pasosDiaMax, diasMeta, diasEspalda, dias55, diasPlatos, sellosEpicos, sesiones, sesionesTipos: tipos.size, taiForma: LS.taiAprendidos ? LS.taiAprendidos() : 0, fechas,
       kmSemanaMax, finesActivos, semanasLegumbre, semanasPescado, hitosTot,
       totalSobrio: o.total, euros: o.euros, victorias: c.victorias || 0,
       recetas: Object.keys(c.hechas || {}).length, favs: Object.values(c.favs || {}).filter(Boolean).length,
@@ -1139,14 +1139,32 @@
     arm = arm || armaduraHoy(); op = op || {};
     const sem = op.semana != null ? op.semana : LS.planDia(hoy(), S.config, parse).semana, st = estrellas();
     const pick = (pool, k) => { const c = pool.slice(); pool.forEach(id => { if (st[id]) c.push(id, id); }); return c[(sem + k) % c.length]; };
+    // nunca el mismo ejercicio dos veces en una sesión (salvo calentar, recuperar o la cinta)
+    // (el gato sentado y el gato a cuatro patas cuentan como el mismo; tampoco se repite nada dos pasos seguidos)
+    const usados = new Set(), libre = id => (LS.EJ_LIBRES || []).includes(id) || id === 'cinta';
+    const can = id => (LS.MISMO_EJ || {})[id] || id;
+    let prev = null;
+    const vale = id => id !== prev && (libre(id) || !usados.has(can(id)));
+    const pickLibre = (pool, k) => {
+      const c = pool.slice(); pool.forEach(id => { if (st[id]) c.push(id, id); });
+      for (let j = 0; j < c.length; j++) { const id = c[(sem + k + j) % c.length]; if (vale(id)) return id; }
+      return null;
+    };
+    const sustituto = id => {
+      const g = LS.grupoDe ? LS.grupoDe(id) : null;
+      const L2 = g ? LS.GRUPOS_EJ[g] : [];
+      return L2.find(n => vale(n) && LS.EJERCICIOS[n] && LS.EJERCICIOS[n].rodilla !== 'evitar') || id;
+    };
     let L = s.ej.map((x, k) => {
       let id = x.id, cambio = null;
-      if (x.slot) { const T = LS.TALENTOS[x.slot], lv = nivelTal(x.slot); id = pick([T.l[lv], T.l[lv]].concat(lv > 0 ? [T.l[lv - 1]] : []), k); }
-      else if (x.opts && x.opts.length) id = pick([x.id].concat(x.opts), k);
+      if (x.slot) { const T = LS.TALENTOS[x.slot], lv = nivelTal(x.slot); id = pickLibre([T.l[lv], T.l[lv]].concat(lv > 0 ? [T.l[lv - 1]] : []), k) || T.l.slice(0, lv + 1).reverse().find(n => !usados.has(n)) || T.l[lv]; }
+      else if (x.opts && x.opts.length) id = pickLibre([x.id].concat(x.opts), k) || x.id;
       const ej = LS.EJERCICIOS[id] || {};
       if (arm.rodilla && arm.rodilla !== 'verde' && ej.rodilla !== 'ok' && LS.ALT_RODILLA[id]) { cambio = 'rodilla'; id = LS.ALT_RODILLA[id]; }
       const ej2 = LS.EJERCICIOS[id] || {};
       if (arm.espalda && arm.espalda !== 'verde' && ej2.espalda !== 'ok' && LS.ALT_ESPALDA[id]) { cambio = 'espalda'; id = LS.ALT_ESPALDA[id]; }
+      if (!vale(id) && !(libre(id) && id !== prev)) id = sustituto(id);
+      usados.add(can(id)); prev = id;
       return { id, seg: x.seg, rep: x.rep, series: x.series || 1, cambio };
     });
     const dur = op.dur || 'normal';
@@ -1154,6 +1172,8 @@
     if (dur === 'larga' && L.length > 3) L = L.slice(0, -1).concat(L.slice(1, -1).map(x => Object.assign({}, x, { rep: (x.rep ? x.rep + ' · ' : '') + '2.ª vuelta' })), L.slice(-1));
     return L;
   }
+  LS._taiHechas = () => Object.values(S.dias || {}).reduce((a, d) => a + (d.ejercicio || []).filter(e => e.id === 'taichi').length, 0);
+  LS._sesionEj = (s, op) => sesionEj(s, { rodilla: null, espalda: null }, op); // para las pruebas
   function recomendacion(f) {
     f = f || hoy();
     const plan = LS.planDia(f, S.config, parse), arm = armaduraHoy(f), d = S.dias[f] || {}, quedan = quedanSemana(f);
@@ -1195,6 +1215,7 @@
     si(/abdomen/, 'abs'); si(/oblicuo/, 'oblic'); si(/hombro/, 'hombro'); si(/pecho/, 'pecho');
     si(/tríceps/, 'triceps'); si(/bíceps/, 'biceps'); si(/agarre/, 'antebrazo'); si(/cadera/, 'cadera');
     si(/cardio/, 'corazon');
+    si(/aductor/, 'cuad'); si(/parte alta de la espalda|postura/, 'dorsal'); si(/^espalda,/, 'dorsal', 'lumbar'); si(/movilidad de rodilla/, 'cuad', 'isquio');
     return z;
   }
   function siluetaSVG(musc) {
@@ -1386,11 +1407,17 @@
     return `<div class="wrap">${h}</div>`;
   }
 
+  function taiAprendidoHTML(id) {
+    const F = LS.FORMA_TAI, k = F.indexOf(id) + 1, n = F.length;
+    return `<div class="taisello"><div class="small muted">☯️ Sello de la forma</div><b>Has aprendido «${esc(LS.EJERCICIOS[id].nombre.replace('Tai chi: ', ''))}»</b>
+      <div class="taidots">${F.map((x, i) => `<i class="${i < k ? 'on' : ''}" title="${esc(LS.EJERCICIOS[x].nombre.replace('Tai chi: ', ''))}"></i>`).join('')}</div>
+      <div class="small">${k < n ? `Llevas ${k} de ${n}. El próximo día: «${esc(LS.EJERCICIOS[F[k]].nombre.replace('Tai chi: ', ''))}».` : '¡Ya sabes la forma entera! A partir de ahora la harás seguida, de principio a fin.'}</div></div>`;
+  }
   function vistaSesion() {
     const F = ui.forja, s = sesPor(F.id);
     if (F.fin) {
       const vistos = Array.from(new Set((F.ej || []).map(x => x.id))), st = estrellas();
-      return `<div class="wrap"><div class="card accent center player"><div style="font-size:70px">🏅</div><h1>¡Sesión completada!</h1><p>${esc(s.nombre)} · +${s.xp} XP</p>
+      return `<div class="wrap"><div class="card accent center player"><div style="font-size:70px">🏅</div><h1>¡Sesión completada!</h1><p>${esc(F.nombre || s.nombre)} · +${s.xp} XP</p>${F.tai ? taiAprendidoHTML(F.tai) : ''}
         <h3 style="margin:14px 0 4px">⭐ ¿Alguna estrella hoy?</h3><p class="small muted" style="margin:0 0 8px">Toca los ejercicios que sientes que te aprovechan o con los que notas que avanzas. La Forja los tendrá en cuenta.</p>
         <div class="estrchips">${vistos.map(k => `<button class="${st[k] ? 'on' : ''}" data-a="modal" data-m="estrella" data-id="${k}">${st[k] ? '★' : '☆'} ${esc(LS.EJERCICIOS[k].nombre)}</button>`).join('')}</div>
         <button class="btn block" style="margin-top:14px" data-a="salirSesion">Volver</button></div></div>`;
@@ -1407,7 +1434,7 @@
       <button class="btn grow ${F.run ? 'gold' : ''}" data-a="sesionPlay">${F.run ? '⏸ Pausa' : '▶ Empezar'}</button>
       <button class="btn ghost" data-a="sesionPaso" data-n="1">▶▶</button></div>
       <ol class="pasos">${ej.pasos.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
-      <p class="small ojo">${/(nunca|dolor|si duele|o duele|molest|para[:.,]| para o|si notas|no es para ti|no lo hagas|pierdes el equilibrio)/i.test(ej.ojo) ? '⚠️' : '💡'} ${esc(ej.ojo)}</p>${ej.nota ? `<p class="small muted">${esc(ej.nota)}</p>` : ''}</div>
+      <p class="small ojo">${/(nunca|dolor|si duele|o duele|molest|para[:.,]| para o|si notas|no es para ti|no lo hagas|pierdes el equilibrio)/i.test(ej.ojo) ? '⚠️' : '💡'} ${esc(ej.ojo)}</p>${ej.ciencia && LS.CIENCIA[ej.ciencia] ? `<button class="ciencia" data-a="verLectura" data-id="${ej.ciencia}"><span class="ce">🔬</span><span class="grow"><b>Por qué funciona</b><br>${esc(LS.CIENCIA[ej.ciencia])}</span><span class="cv">Leer ›</span></button>` : ''}${ej.nota ? `<p class="small muted">${esc(ej.nota)}</p>` : ''}</div>
       ${sig ? `<div class="card row small"><span class="muted">Siguiente:</span>${LS.figuraSVG(sig.id, { frame: 'B', cls: 'mini' })}<b class="grow">${esc(LS.EJERCICIOS[sig.id].nombre)}</b><span>${esc(sig.rep)}</span></div>` : ''}
       <p class="small muted center">${esc(LS.ALARMAS_ESPALDA)}</p></div>`;
   }
@@ -2638,7 +2665,7 @@
       h = `<div class="player">${LS.figuraSVG(M.id, { cls: 'big' })}</div><h2>${esc(ej.nombre)}</h2>
         <div class="row wrapr" style="margin-bottom:8px"><span class="tag green">${esc(LS.CATEGORIAS[ej.cat])}</span>${ej.nivel === 2 ? '<span class="tag gold">nivel 2</span>' : ''}<span class="small muted">${esc(ej.musc)}</span></div>
         <div class="row wrapr" style="margin-bottom:8px">${badgesEj(ej)}<button class="tag ${estrellas()[M.id] ? 'gold' : ''}" style="cursor:pointer" data-a="modal" data-m="estrella" data-id="${M.id}">${estrellas()[M.id] ? '★ Estrella' : '☆ Marcar como estrella'}</button></div>${ej.nota ? `<p class="small" style="color:#8a6410">${esc(ej.nota)}</p>` : ''}
-        ${siluetaSVG(ej.musc)}<ol class="pasos">${ej.pasos.map(x => `<li>${esc(x)}</li>`).join('')}</ol><p class="small ojo">${/(nunca|dolor|si duele|o duele|molest|para[:.,]| para o|si notas|no es para ti|no lo hagas|pierdes el equilibrio)/i.test(ej.ojo) ? '⚠️' : '💡'} ${esc(ej.ojo)}</p>
+        ${siluetaSVG(ej.musc)}${ej.ciencia && LS.CIENCIA[ej.ciencia] ? `<button class="ciencia" data-a="verLectura" data-id="${ej.ciencia}"><span class="ce">🔬</span><span class="grow"><b>Por qué funciona</b><br>${esc(LS.CIENCIA[ej.ciencia])}</span><span class="cv">Leer ›</span></button>` : ''}<ol class="pasos">${ej.pasos.map(x => `<li>${esc(x)}</li>`).join('')}</ol><p class="small ojo">${/(nunca|dolor|si duele|o duele|molest|para[:.,]| para o|si notas|no es para ti|no lo hagas|pierdes el equilibrio)/i.test(ej.ojo) ? '⚠️' : '💡'} ${esc(ej.ojo)}</p>
         <button class="btn ghost block" data-a="cerrarModal">Cerrar</button>`;
     } else if (M.m === 'estrella') {
       const ej = LS.EJERCICIOS[M.id], cur = estrellas()[M.id];
@@ -3026,7 +3053,7 @@
     async marcarSesion(d) { await guardarSesion(d.s, ui.ajuste && ui.ajuste.ses === d.s ? ui.ajuste.ej.map(x => x.id) : null); ui.modal = null; toast('¡Apuntado! 💪'); render(); },
     empezarSesion(d) {
       const s = sesPor(d.s);
-      const ej = ui.ajuste && ui.ajuste.ses === d.s && ui.ajuste.f === hoy() ? ui.ajuste.ej.slice() : sesionEj(s, null, { dur: ui.dur || S.config.duracion || 'normal' }); if (!ej.length) return toast('Esta sesión no tiene ejercicios'); ui.forja = { id: d.s, ej, i: 0, rest: ej[0].seg, run: false }; ui.modal = null;
+      const ej = ui.ajuste && ui.ajuste.ses === d.s && ui.ajuste.f === hoy() ? ui.ajuste.ej.slice() : sesionEj(s, null, { dur: ui.dur || S.config.duracion || 'normal' }); if (!ej.length) return toast('Esta sesión no tiene ejercicios'); ui.forja = { id: d.s, ej, i: 0, rest: ej[0].seg, run: false, nombre: s.nombre, tai: d.s === 'taichi' && LS.taiAprendidos() < LS.FORMA_TAI.length ? LS.FORMA_TAI[LS.taiAprendidos()] : null }; ui.modal = null;
       ui.tab = 'forja'; window.scrollTo(0, 0); render();
     },
     cat(d) { ui.cat = d.c; render(); },

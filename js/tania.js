@@ -7,7 +7,7 @@ window.LS = window.LS || {};
 (function () {
   const LS = window.LS;
 
-  LS.VERSION_APP = 'v42';
+  LS.VERSION_APP = 'v46';
 
   /* ---------- quién es ---------- */
   LS.FAMILIA.tania = { id: 'tania', nombre: 'Tania', papel: 'Caminante de Hogwarts', emoji: '🦉', color: '#7a2e3b' };
@@ -293,11 +293,13 @@ window.LS = window.LS || {};
       LS.CRONISTA = LS.CRONISTA_TANIA; LS.TIPOS_CRONICA = Object.assign({}, ORIG.TIPOS_CRONICA, LS.TIPOS_CRONICA_TANIA); LS.ALFORJA = LS.ALFORJA_TANIA;
       LS.TITULOS = LS.TITULOS_TANIA; LS.LOGROS_FECHA = LS.LOGROS_FECHA_TANIA; LS.AVATARES = LS.AVATARES_TANIA; LS.diarioTobias = LS.diarioAurelia;
       Object.keys(LS.SECCIONES_TANIA_TITULOS).forEach(k => { LS.SECCIONES[k].titulos = LS.SECCIONES_TANIA_TITULOS[k]; });
+      if (LS.ACTOS_TANIA) LS.ACTOS = LS.ACTOS_TANIA;
       LS.JUG = { id: 'tania', nombre: 'Tania', yo: 'Tania', cronista: 'Aurelia', pieza: 'lechuza', habito: false, edad: 50, mujer: true, rodilla: 'Rodilla', espalda: false, padre: false };
     } else {
       if (resp) resp.n = 'Respiración de la Comarca';
       CLAVES.forEach(k => { LS[k] = ORIG[k]; });
       Object.keys(ORIG.secTit).forEach(k => { LS.SECCIONES[k].titulos = ORIG.secTit[k]; });
+      if (LS.ACTOS_PAPA) LS.ACTOS = LS.ACTOS_PAPA;
       LS.JUG = { id: 'papa', nombre: 'Papá', yo: 'papá', cronista: 'Tobías', pieza: 'tobias', habito: true, edad: 42, mujer: false, rodilla: 'Rodilla derecha', espalda: true, padre: true };
     }
   };
