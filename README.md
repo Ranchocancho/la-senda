@@ -284,6 +284,17 @@ Pensada para protrusión lumbar, menisco degenerativo en la rodilla derecha y so
 - **En cada receta, «🛡️ Lo que te da este plato»:** qué franjas del escudo llena, las barras de nutrientes y los ingredientes con enlace a su ficha.
 - Las pipas y semillas cuentan como frutos secos.
 
+## Novedades v48 · Aurelia, casi una carta al día
+
+- **131 cartas más** de Aurelia por los siete cursos: de 182 a 313, nunca más de 16 km sin carta.
+- **60 notas más en su baúl**: de 60 a 120 (rodajes, la autora, criaturas del folclore, el dinero mágico, las asignaturas, cocina del castillo…).
+- Con 3 km al día, Tania tiene ya una lectura casi todos los días del viaje.
+
+## Novedades v47 · Mucho más que leer por el camino
+
+- **Aurelia, la narradora de Tania**: de 35 a 182 cartas en los siete cursos (una cada pocos km, nunca más de 25 km sin carta) y de 10 a 60 notas en su baúl para los días sin parada. Dos tipos nuevos: «Del mundo real» (rodajes, lugares que inspiraron la saga, la autora) y «Mitos y leyendas» (de dónde vienen el fénix, el basilisco, el hipogrifo, las mandrágoras…).
+- **Tobías**: su crónica se acababa en el Puente de Khazad-dûm (km 1.255). Ahora llega hasta el Monte del Destino (km 2.865): 141 notas nuevas, de 122 a 263, con «Mientras tanto» para seguir lo que pasa en Rohan y Gondor, y 29 notas más en la alforja (de 40 a 69).
+
 ## Novedades v46 · La forma de tai chi
 
 - **El tai chi del domingo crece contigo**: cada sesión enseña un movimiento nuevo y repasa los anteriores. En 10 sesiones se aprende una forma completa; después se hace seguida, de principio a fin. Dura de 15 a 30 minutos.
