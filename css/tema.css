@@ -1072,10 +1072,7 @@ body[data-ruta="anillo"] .noche-cab h2 { font-family: 'Almendra SC', 'Almendra',
 @property --pgr { syntax: '<length>'; inherits: true; initial-value: 0px; }
 .atl-mapa.pg { position: relative; border: 0; box-shadow: none; background: none; perspective: 1100px; overflow: visible; }
 .pg-hoja { position: relative; border: 1px solid #a98a5c; background: #eedfbd; line-height: 0; transform-origin: 50% 0;
-  transform: rotateX(calc(var(--pgy, 0) * -3.2deg)) rotateY(calc(var(--pgx, 0) * 3.2deg));
-  box-shadow: calc(var(--pgx, 0) * -7px) calc(8px + var(--pgy, 0) * -5px) 18px rgba(58,40,22,.28);
-  transition: transform .25s ease-out, box-shadow .25s ease-out; overflow: hidden; }
-.pg-hoja > svg { transform: translate(calc(var(--pgx, 0) * -2px), calc(var(--pgy, 0) * -2px)) scale(1.012); transition: transform .25s ease-out; }
+  box-shadow: 0 8px 18px rgba(58,40,22,.28); overflow: hidden; }
 .pg-hoja > i { position: absolute; inset: 0; pointer-events: none; }
 /* los pliegues: el mapa estuvo doblado en ocho */
 .pg-pliegues { background:
@@ -1085,10 +1082,10 @@ body[data-ruta="anillo"] .noche-cab h2 { font-family: 'Almendra SC', 'Almendra',
   linear-gradient(0deg, transparent calc(50% - 1px), rgba(70,45,15,.14) 50%, rgba(255,250,235,.24) calc(50% + 1px), transparent calc(50% + 3px)),
   linear-gradient(90deg, rgba(60,40,10,.05), transparent 24%, rgba(60,40,10,.04) 26%, transparent 49%, rgba(60,40,10,.05) 51%, transparent 74%, rgba(60,40,10,.04) 76%, transparent); }
 /* la luz que resbala por el papel al inclinarlo */
-.pg-brillo { background: radial-gradient(ellipse 70% 55% at calc(50% + var(--pgx, 0) * 40%) calc(30% + var(--pgy, 0) * 40%), rgba(255,250,230,.22), transparent 70%); mix-blend-mode: soft-light; }
+.pg-brillo { background: radial-gradient(ellipse 70% 55% at 50% 30%, rgba(255,250,230,.16), transparent 70%); }
 /* la vela de noche */
-.pg-vela { background: radial-gradient(circle at var(--vx, 50%) var(--vy, 50%), rgba(255,190,110,.16) 0, rgba(255,170,90,.06) 70px, rgba(18,14,32,.42) 150px, rgba(10,8,22,.68) 260px); transition: background .12s linear; }
-.pg-llama { background: radial-gradient(circle at var(--vx, 50%) var(--vy, 50%), rgba(255,210,140,.22), transparent 110px); mix-blend-mode: screen; animation: pgllama 2.3s ease-in-out infinite; }
+.pg-vela { background: radial-gradient(circle at var(--vx, 50%) var(--vy, 50%), rgba(255,190,110,.16) 0, rgba(255,170,90,.06) 70px, rgba(18,14,32,.42) 150px, rgba(10,8,22,.68) 260px); }
+.pg-llama { background: radial-gradient(circle at var(--vx, 50%) var(--vy, 50%), rgba(255,210,140,.18), transparent 110px); }
 @keyframes pgllama { 0%, 100% { opacity: .9; } 23% { opacity: .55; } 41% { opacity: 1; } 57% { opacity: .7; } 78% { opacity: .95; } }
 /* cambiar de región: el papel pasa como una hoja */
 .atl-mapa.pg-pasar .pg-hoja { animation: pgpasar .6s cubic-bezier(.3,.6,.3,1); }
@@ -1292,3 +1289,110 @@ body[data-ruta="cursos"] .compania-tit { font-family: 'EB Garamond', Georgia, se
 .libro-runas .runas { font-size: 15px; opacity: .85; white-space: normal; }
 .pg-runas { display: block; margin-top: 6px; font-size: 14px; color: #5a3a22; opacity: .6; }
 .pg-hp .pg-runas { color: #6e1a26; }
+
+/* ===== v59 · viñetas pintadas: rótulo más discreto para no tapar la pintura ===== */
+.escenawrap.pintada .escenacap { left: 8px; top: 8px; max-width: 62%; padding: 4px 9px 5px; background: rgba(251,244,226,.84); backdrop-filter: blur(2px); }
+.escenawrap.pintada .escenacap .ebioma { font-size: 9.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.escenawrap.pintada .escenacap b { font-size: 13.5px; line-height: 1.15; }
+
+/* v61 · rótulo abajo en pinturas con el protagonista arriba */
+.escenawrap.pintada.rot-abajo .escenacap { top: auto; bottom: 8px; }
+.escenawrap.pintada.rot-abajo:has(> .esig) .escenacap { bottom: calc(8px + 4px + 14px + 1.45 * 13px); }
+.mapafam .escenawrap { margin-bottom: 10px; }
+.mapatania h2 { margin-bottom: 4px; }
+
+/* v64 · jefes del camino */
+.jefe-lore { font-style: italic; font-family: Cardo, Georgia, serif; font-size: 15px; line-height: 1.4; margin: 8px 0; color: inherit; opacity: .9; }
+.tag.tipojefe { font-size: 11px; vertical-align: middle; }
+.jefe-huir .hp i { background: linear-gradient(90deg, #6a8f5a, #9fb88a); }
+.jefe-resistir .hp i { background: linear-gradient(90deg, #5a7896, #86a6b8); }
+.jefe-modal-img { display: flex; justify-content: center; }
+.jefe-modal-img img { width: 120px; height: 120px; }
+.jefe-modal-img span { font-size: 84px; line-height: 1.1; }
+.jefe-antes { background: rgba(0,0,0,.05); border-radius: 10px; padding: 6px 10px; }
+.card.jefe.venc .jefe-lore { color: inherit; opacity: .85; }
+
+/* v65 · láminas del bestiario de jefes */
+.jefelamina { width: 96px; height: 96px; flex: none; object-fit: cover; border-radius: 6px; border: 3px solid #f3e6c8; outline: 1.5px solid #6b4a2b; box-shadow: 0 3px 8px rgba(0,0,0,.35); transform: rotate(-2deg); }
+.jefelamina.mini { width: 54px; height: 54px; border-width: 2px; }
+.jefelamina.grande { width: 220px; height: 220px; transform: rotate(-1.5deg); }
+.jefelamina.venc { filter: sepia(.6) grayscale(.5) brightness(.85); }
+.jefe-modal-img img.jefelamina.grande { width: 220px; height: 220px; }
+.jefe-modal-img img.jefelamina.grande { width: min(300px, 86vw); height: auto; }
+
+/* v66 · cartas con sellos (game-icons) */
+svg.gi { width: 1em; height: 1em; vertical-align: -.15em; }
+.th svg.th-gi { width: 30px; height: 30px; color: var(--lacre, #8b2e1f); }
+.sellotabs button svg.gi { width: 15px; height: 15px; }
+.sellosel { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
+.sellosel button { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 8px 2px 5px; font-size: 11px; color: var(--muted); line-height: 1.15; font-family: inherit; }
+.sellosel button svg.gi { width: 34px; height: 34px; display: block; margin: 0 auto 4px; color: var(--ink); }
+.sellosel button.on { border: 2px solid var(--lacre); background: #fff6dd; color: var(--lacre); }
+.sellosel button.on svg.gi { color: var(--lacre); }
+.carta-rot { font-family: Cinzel, serif; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); text-align: center; margin: 0 0 6px; }
+.carta-intro { text-align: center; font-style: italic; font-size: 16px; margin: 0 0 16px; }
+.carta-btn { margin-top: 20px; }
+.carta-hp .carta-btn { background: #7a2a1e; border-color: #7a2a1e; }
+.carta-pie { text-align: center; font-size: 13px; font-style: italic; color: var(--muted); margin: 12px 0 0; }
+.carta-llega .lacre, .carta-lacreroto { background: radial-gradient(circle at 38% 35%, #b5483a, #8b2e1f 60%, #5e1c12); box-shadow: 0 3px 6px rgba(0,0,0,.35), inset 0 -3px 6px rgba(0,0,0,.3); }
+.carta-llega .lacre { position: absolute; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.carta-llega .lacre::before { content: ''; position: absolute; inset: 7px; border-radius: 50%; border: 2px solid rgba(255,220,200,.25); }
+.carta-llega .lacre svg { width: 44px; height: 44px; opacity: .5; mix-blend-mode: multiply; filter: grayscale(1) contrast(1.6); }
+.carta-llega .lacre b { font-family: 'Pinyon Script', cursive; font-size: 34px; color: rgba(255,225,205,.65); font-weight: 400; line-height: 1; }
+.carta-doblada { position: relative; margin: 0 auto; width: min(290px, 86%); aspect-ratio: 29 / 20; background: #f3e6c4; background-image: var(--tex); border: 1px solid #b89a66; box-shadow: 0 6px 14px rgba(70,45,10,.25); transform: rotate(-2deg); }
+.carta-doblada::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 50%; background: linear-gradient(to bottom right, transparent 49.5%, rgba(120,90,40,.25) 50%, transparent 51%) left/50% 100% no-repeat, linear-gradient(to bottom left, transparent 49.5%, rgba(120,90,40,.25) 50%, transparent 51%) right/50% 100% no-repeat; }
+.carta-doblada .lacre { left: 50%; top: 50%; width: 74px; height: 74px; margin: -37px 0 0 -37px; }
+.carta-doblada .de { position: absolute; bottom: 10px; right: 16px; font-family: 'Pinyon Script', cursive; font-size: 24px; color: #5a3f22; }
+.carta-sobre { position: relative; margin: 0 auto; width: min(300px, 90%); aspect-ratio: 300 / 196; background: #ead9b0; background-image: var(--tex); border: 1px solid #b89a66; box-shadow: 0 8px 18px rgba(0,0,0,.35); transform: rotate(1.5deg); text-align: left; }
+.carta-sobre .dir { position: absolute; left: 9%; top: 14%; max-width: 62%; font-family: 'EB Garamond', serif; font-style: italic; color: #1f5a3a; font-size: 15px; line-height: 1.3; }
+.carta-sobre .dir b { font-family: 'Pinyon Script', cursive; font-weight: 400; font-size: 27px; display: block; margin-bottom: 2px; }
+.carta-sobre .sello { position: absolute; right: 6%; top: 8%; width: 44px; height: 52px; background: #fbf3df; border: 3px dotted #e6d6b3; outline: 1px solid #b89a66; display: flex; align-items: center; justify-content: center; transform: rotate(4deg); color: #7a2a1e; }
+.carta-sobre .sello svg { width: 28px; height: 28px; }
+.carta-sobre .lacre { right: 7%; bottom: 9%; width: 58px; height: 58px; }
+.misiva { text-align: left; }
+.carta-hoja { position: relative; background: #f6ebcd; background-image: var(--tex), repeating-linear-gradient(to bottom, transparent 0 33px, rgba(120,90,40,.13) 33px 34px); border: 1px solid #c4a774; padding: 20px 22px 18px 26px; box-shadow: 0 6px 14px rgba(70,45,10,.22); transform: rotate(-.6deg); color: #3a2816; }
+.carta-lugar { text-align: right; font-style: italic; font-size: 14px; color: #6b5233; margin-bottom: 8px; }
+.carta-saludo { font-family: 'Pinyon Script', cursive; font-size: 30px; line-height: 1.1; margin: 4px 0 6px; }
+.carta-texto { font-size: 21px; line-height: 34px; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.carta-cierre { margin-top: 14px; text-align: right; font-style: italic; font-size: 15px; }
+.carta-firma { text-align: right; font-family: 'Pinyon Script', cursive; font-size: 34px; line-height: 1; margin-top: 2px; }
+.carta-runas { text-align: right; font-family: 'Senda Runas'; font-size: 17px; letter-spacing: 3px; color: #8b6a3e; margin-top: 2px; }
+.carta-pd { margin-top: 10px; font-style: italic; font-size: 15px; }
+.carta-margen { position: absolute; left: -16px; top: 60px; display: flex; flex-direction: column; gap: 8px; }
+.carta-margen span { color: #6b4a2b; opacity: .85; }
+.carta-margen svg { width: 30px; height: 30px; }
+.carta-lacreroto { position: absolute; right: -10px; top: -12px; width: 46px; height: 46px; border-radius: 50%; clip-path: polygon(0 0, 55% 0, 45% 40%, 62% 55%, 48% 100%, 0 100%); }
+.carta-hp .carta-hoja { background-color: #efe0bb; padding-top: 70px; }
+.carta-hp .carta-lugar { position: absolute; top: 22px; left: 22px; text-align: left; }
+.carta-hp .carta-texto, .carta-hp .carta-saludo, .carta-hp .carta-firma, .carta-hp .carta-pd { color: #1f5a3a; }
+.carta-hp .carta-texto, .carta-hp .carta-pd { font-family: 'EB Garamond', serif; font-style: italic; }
+.carta-hp .carta-texto { font-size: 22px; }
+.carta-sellos { position: absolute; right: 14px; top: 12px; display: flex; gap: 6px; }
+.carta-sellos span { width: 44px; height: 52px; background: #fbf3df; border: 2px dotted #d8c49a; outline: 1px solid #b89a66; display: flex; align-items: center; justify-content: center; color: #1f5a3a; }
+.carta-sellos span:nth-child(1) { color: #9b3424; } .carta-sellos span:nth-child(2) { color: #8a6a1e; }
+.carta-sellos svg { width: 30px; height: 30px; }
+
+/* v71 · creador con iconos grabados */
+.tiles.tiles3 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tiles3 .tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; background: #f6ebcd; background-image: var(--tex); border: 1px solid #c4a774; border-radius: 6px; padding: 14px 10px 12px; text-align: center; box-shadow: 0 3px 0 #d3bd94; color: var(--ink); min-height: 0; font-family: inherit; }
+.tiles3 .tile::before { content: ''; position: absolute; inset: 4px; border: 1px dashed rgba(120, 90, 40, .3); border-radius: 3px; pointer-events: none; }
+.tiles3 .tile svg.tgi { width: 46px; height: 46px; color: #5a3f22; }
+.tiles3 .tile .ttx { display: flex; flex-direction: column; align-items: center; }
+.tiles3 .tile b { font-family: Cinzel, serif; font-size: 15px; }
+.tiles3 .tile i { font-size: 12.5px; color: var(--muted); line-height: 1.25; margin-top: 2px; }
+.tiles3 .tile em { margin-top: 6px; font-size: 11px; font-style: normal; color: var(--lacre); border: 1px solid #d9a99f; border-radius: 20px; padding: 1px 8px; }
+.tiles3 .tile.grande { grid-column: span 2; flex-direction: row; text-align: left; gap: 14px; padding: 14px 16px; }
+.tiles3 .tile.grande .ttx { align-items: flex-start; }
+.tiles3 .tile.grande svg.tgi { width: 54px; height: 54px; color: var(--lacre); }
+.tiles3 .tile.agotado { opacity: .55; }
+.clases .ce svg.gi { width: 38px; height: 38px; color: #5a3f22; }
+.carta .cclase svg.gi, .carta .cpie svg.gi, .carta .ccond svg.gi, .carta .cpremio svg.gi { width: 15px; height: 15px; }
+.carta .cico.lacre { background: radial-gradient(circle at 38% 35%, #b5483a, #8b2e1f 60%, #5e1c12); box-shadow: 0 3px 6px rgba(0,0,0,.3), inset 0 -3px 6px rgba(0,0,0,.25); }
+.carta .cico.lacre svg { width: 36px; height: 36px; color: rgba(255, 228, 210, .8); }
+.dificultad svg.gi { width: 14px; height: 14px; }
+.iconos-med svg.gi { width: 26px; height: 26px; }
+.rutagi button svg.gi { width: 30px; height: 30px; }
+.rutaprev { background: #efe0bb; border: 1px solid #c4a774; padding: 8px; border-radius: 6px; }
+.th svg.th-gi, .reveal .ruta-gi { color: var(--lacre); }
+.reveal .e svg.ruta-gi { width: 64px; height: 64px; }
+.conds span svg.gi { width: 24px; height: 24px; color: #5a3f22; } .tpasos span svg.gi { width: 22px; height: 22px; }
