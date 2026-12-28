@@ -2,7 +2,6 @@
    El mapa deja de ser una imagen y se comporta como un papel de verdad:
    - cada día se abre con un ritual: el lacre de Tobías se rompe, o la tinta dormida de Aurelia despierta al tocarla;
    - se despliega por sus pliegues, que quedan marcados;
-   - se inclina con el móvil (o con el ratón) y la luz resbala por el papel;
    - de noche lo alumbra una vela que sigue tu dedo;
    - suena: papel, pluma, viento en las montañas, una lechuza de noche. Todo sintetizado aquí, sin archivos de nadie. */
 window.LS = window.LS || {};
@@ -181,40 +180,17 @@ window.LS = window.LS || {};
   }
   LS.sonido = Object.assign({ activo: sonidoOn, vol, ponerVolumen, ambiente: AMB }, SON);
 
-  /* ---------------- inclinación: giroscopio en el móvil, ratón en el ordenador ---------------- */
-  const raiz = document.documentElement;
-  let base = null, gx = 0, gy = 0, giroPedido = false, rafPend = false;
-  function ponerInclinacion(x, y) {
-    gx = Math.max(-1, Math.min(1, x)); gy = Math.max(-1, Math.min(1, y));
-    if (rafPend) return; rafPend = true;
-    requestAnimationFrame(() => { rafPend = false; raiz.style.setProperty('--pgx', gx.toFixed(3)); raiz.style.setProperty('--pgy', gy.toFixed(3)); });
-  }
-  function alOrientar(e) {
-    if (e.beta == null || quieto()) return;
-    if (base == null) base = e.beta;
-    base += (e.beta - base) * .01; // la postura de referencia se adapta despacio a cómo sujetas el móvil
-    ponerInclinacion((e.gamma || 0) / 22, (e.beta - base) / 22);
-  }
-  function pedirGiroscopio() {
-    if (giroPedido || quieto() || !window.DeviceOrientationEvent) return; giroPedido = true;
-    const DOE = window.DeviceOrientationEvent;
-    if (typeof DOE.requestPermission === 'function') DOE.requestPermission().then(r => { if (r === 'granted') window.addEventListener('deviceorientation', alOrientar); }).catch(() => { });
-    else window.addEventListener('deviceorientation', alOrientar);
-  }
-  if (window.DeviceOrientationEvent && typeof window.DeviceOrientationEvent.requestPermission !== 'function') pedirGiroscopio();
-  document.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('.atl-mapa')) pedirGiroscopio(); }, true);
-  // ratón y dedo sobre el mapa: inclinación (ratón) y posición de la vela (ambos)
+  /* v72 · sin inclinación: el giroscopio hacía parpadear el mapa en el móvil y no aportaba nada.
+     El dedo o el ratón solo mueven la luz de la vela de noche, sin animaciones continuas. */
   document.addEventListener('pointermove', e => {
-    const m = e.target.closest && e.target.closest('.pg-hoja'); if (!m) return;
+    const m = e.target.closest && e.target.closest('.pg-hoja'); if (!m || !m.querySelector('.pg-vela')) return;
     const r = m.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-    if (e.pointerType === 'mouse' && !quieto()) ponerInclinacion((x - .5) * 2, (y - .5) * 2);
     m.style.setProperty('--vx', (x * 100).toFixed(1) + '%'); m.style.setProperty('--vy', (y * 100).toFixed(1) + '%');
   }, { passive: true });
-  document.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') ponerInclinacion(0, 0); }, true);
 
   /* ---------------- el ritual de cada día y el pergamino ---------------- */
   const abiertoHoy = {}; // ruta|perfil → ya abierto en esta sesión hoy
-  let ultimaVista = '';
+  const ultimaVista = {}; // por ruta: así dos mapas en la misma pantalla no se confunden
   const claveRitual = (ruta, perfil) => 'la-senda-ritual-' + ruta + '-' + perfil;
   const claveRegion = (ruta, perfil) => 'la-senda-pg-region-' + ruta + '-' + perfil;
   function pendiente(at) {
@@ -265,16 +241,15 @@ window.LS = window.LS || {};
       const pie = at.querySelector('.atl-pie');
       if (pie && !pie.querySelector('.pg-ctl')) pie.insertAdjacentHTML('beforeend', `<span class="pg-ctl"><button class="pg-boton" data-pg="sonido" title="Volumen" aria-label="Volumen" aria-expanded="false">${icoVol()}</button>${esNoche() ? `<button class="pg-boton" data-pg="vela" title="Vela" aria-label="Vela">${ls.get('la-senda-vela') !== 'no' ? '🕯️' : '💡'}</button>` : ''}</span>`);
       const p = pendiente(at);
-      const vista = at.dataset.ruta + '|' + at.dataset.sel;
+      const rk = at.dataset.ruta + '|' + at.dataset.perfil, vista = String(at.dataset.sel);
       if (p) { m.classList.add('pg-cerrado'); m.insertAdjacentHTML('beforeend', ritualHTML(p)); m._pg = p; }
-      else if (vista !== ultimaVista && ultimaVista && !quieto()) { m.classList.add('pg-pasar'); SON.papel(5); setTimeout(() => m.classList.remove('pg-pasar'), 700); }
-      ultimaVista = vista;
+      else if (ultimaVista[rk] != null && vista !== ultimaVista[rk] && !quieto()) { m.classList.add('pg-pasar'); SON.papel(5); setTimeout(() => m.classList.remove('pg-pasar'), 700); }
+      ultimaVista[rk] = vista;
     });
     vigilarAmbiente();
   }
   function abrir(m, e) {
     const p = m._pg; if (!p || m.classList.contains('pg-abriendo')) return;
-    pedirGiroscopio();
     const k = p.ruta + '|' + p.perfil; abiertoHoy[k] = 1;
     ls.set(claveRitual(p.ruta, p.perfil), hoyStr()); ls.set(claveRegion(p.ruta, p.perfil), String(p.actual));
     const r = m.getBoundingClientRect();

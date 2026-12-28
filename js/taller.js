@@ -215,7 +215,7 @@ window.LS = window.LS || {};
     const grad = M.arco ? `<linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4fbff"/><stop offset=".3" stop-color="#d6e8ee"/><stop offset=".5" stop-color="#e9dcf0"/><stop offset=".7" stop-color="#cfe6dc"/><stop offset="1" stop-color="#8fadbc"/></linearGradient>`
       : `<radialGradient id="${id}g" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${M.c[0]}"/><stop offset=".55" stop-color="${M.c[1]}"/><stop offset="1" stop-color="${M.c[2]}"/></radialGradient>`;
     const nombre = String(m.nombre || '').replace(/[<&>"]/g, '').toUpperCase().slice(0, 28);
-    const ico = (LS.ICONOS || {})[m.icono] || (LS.ICONOS || {}).estrella || '';
+    const ico = LS.GI && LS.GI[m.icono] ? `<g transform="scale(.0625)"><path d="${LS.GI[m.icono].d}"/></g>` : (LS.ICONOS || {})[m.icono] || (LS.ICONOS || {}).estrella || '';
     let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 140"><defs>${grad}<path id="${id}t" d="M${cx - 26.8} ${cy + 15.5}A31 31 0 1 1 ${cx + 26.8} ${cy + 15.5}"/></defs>` +
       `<g stroke="${TINTA}" stroke-width="1.6" stroke-linejoin="round"><path d="M82 2H64L50 50h18z" fill="${suave(c1)}"/><path d="M76 2h-6L56 50h6z" fill="${suave(c2)}" stroke="none"/><path d="M38 2h18l14 48H52z" fill="${suave(c1)}"/><path d="M44 2h6l14 48h-6z" fill="${suave(c2)}" stroke="none"/><path d="M38 2h18l14 48H52z" fill="none"/></g>` +
       `<rect x="43" y="44" width="34" height="9" rx="3" fill="url(#${id}g)" stroke="${TINTA}" stroke-width="1.6"/>`;

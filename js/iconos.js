@@ -80,7 +80,7 @@ window.LS = window.LS || {};
     papelera: F('M5 7h22v3H5zM12 3h8v3h-8zM7 11.5h18L23.3 30H8.7z')
   };
   LS.ICONOS = I;
-  LS.icono = (n, cls) => I[n] ? `<svg class="ico ${cls || ''}" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">${I[n]}</svg>` : '';
+  LS.icono = (n, cls) => I[n] ? `<svg class="ico ${cls || ''}" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">${I[n]}</svg>` : (LS.GI && LS.GI[n] ? LS.giSVG(n, '', 'ico ' + (cls || '')) : '');
 
   /* emoji → icono, solo para la interfaz (títulos, pestañas, botones); la comida sigue con su emoji */
   const M = {

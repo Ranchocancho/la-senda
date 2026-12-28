@@ -518,6 +518,8 @@ window.LS = window.LS || {};
       <div class="atl-pie"><div class="grow"><b>${g ? esc(g.n) : (hp ? 'El mundo mágico' : 'La Tierra Media')}</b><div class="small muted">${g ? esc(g.sub) : 'Toca una región para verla de cerca.'}</div></div>${!hp && o.kmHoy > 0 && sel !== 'mundo' && sel === actual ? `<button class="btn sm" data-a="atlasPaseo">▶ Ver el paseo de hoy</button>` : ''}</div>${pie}</div>`;
   };
   // tras pintar: anima el trazo y la niebla desde la última vez hasta ahora
+  // v72 · cada trazo se anima una sola vez; en los redibujados siguientes aparece ya en su sitio
+  const animados = new Set();
   LS.atlasAnimar = function () {
     const els = document.querySelectorAll('.atlas .atl-trazo, .atlas .atl-niebla');
     if (!els.length) return;
@@ -525,7 +527,9 @@ window.LS = window.LS || {};
     els.forEach(el => {
       const a = +el.dataset.a, b = +el.dataset.b;
       if (el.dataset.hecho || Math.abs(a - b) < 1e-4) return; el.dataset.hecho = 1;
-      if (quieto) { el.setAttribute('stroke-dashoffset', b); return; }
+      const at = el.closest('.atlas'), clave = [at && at.dataset.ruta, at && at.dataset.perfil, at && at.dataset.sel, el.getAttribute('class'), a, b].join('|');
+      if (quieto || animados.has(clave)) { el.style.transition = 'none'; el.style.strokeDashoffset = b; return; }
+      animados.add(clave);
       el.style.transition = 'none'; el.style.strokeDashoffset = a;
       requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transition = 'stroke-dashoffset 2.8s cubic-bezier(.45,.05,.3,1)'; el.style.strokeDashoffset = b; }));
     });

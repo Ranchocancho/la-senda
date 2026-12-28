@@ -81,8 +81,8 @@
   };
   const NECESITA_OK = { cancion: 1, foto: 1, medalla: 1, ruta: 1, reto: 1 };
   const TIPOS = {
-    pegatina: { e: '🏷️', n: 'Pegatina' }, dibujo: { e: '🎨', n: 'Taller de arte' }, mensaje: { e: '💌', n: 'Mensaje' },
-    voz: { e: '🎤', n: 'Nota de voz', oculto: 1 }, foto: { e: '📷', n: 'Foto', oculto: 1 }, cancion: { e: '🎵', n: 'Canción' },
+    pegatina: { e: '🏷️', n: 'Pegatina' }, dibujo: { e: '🎨', n: 'Taller de arte' }, mensaje: { e: '💌', n: 'Carta' },
+    voz: { e: '🎤', n: 'Nota de voz', oculto: 1, retirado: 1 }, foto: { e: '📷', n: 'Foto', oculto: 1 }, cancion: { e: '🎵', n: 'Canción' },
     medalla: { e: '🏅', n: 'Medalla' }, reto: { e: '🎯', n: 'Reto' }, ruta: { e: '🗺️', n: 'Ruta' }
   };
   const SELLOS = { epico: { e: '🌟', n: 'Épico', xp: 30 }, bien: { e: '👍', n: 'Bien', xp: 15 }, animo: { e: '💜', n: 'Ánimo', xp: 10 } };
@@ -185,6 +185,50 @@
   }
   function estadoMisiones(f) { const ctx = diaCtx(f); return misionesDe(f).map(m => ({ m, t: m.t(ctx), ok: !!m.ok(ctx) })); }
   function lunesDe(f) { const d = parse(f).getDay(); return addDias(f, -((d + 6) % 7)); }
+  /* v64 · jefes del camino: cada uno dura 7 días desde que aparece y sale en su tramo de la historia */
+  function jefeVentana(H, ruta, prog) {
+    const v = S.config.jefeVentana;
+    if (v && v.j && v.rid === ruta.id && H >= v.desde && H <= v.hasta) return v;
+    // la primera vez se conserva el daño de esta semana y se garantizan al menos 5 días por delante
+    const desde = v ? H : lunesDe(H);
+    let hasta = addDias(desde, 6); if (hasta < addDias(H, 4)) hasta = addDias(H, 4);
+    const k = v ? (Number(v.k) || 0) + 1 : Math.round((Date.parse(lunesDe(H)) - Date.parse('2026-11-30')) / (7 * 864e5));
+    const j = LS.elegirJefe(ruta.id, prog, k);
+    const jj = { e: j.e, n: j.n, tipo: j.tipo || 'vencer', x: j.x || '' }; if (j.arte) jj.arte = j.arte;
+    return { desde, hasta, rid: ruta.id, k, j: jj, nuevo: true };
+  }
+  function jefeDatos(v, H) {
+    const c = S.config, meta = Number(c.metaSemana) || 25, md = Number(c.metaDia) || 4;
+    const len = diffDias(v.desde, v.hasta) + 1, f7 = len / 7, t = v.j.tipo || 'vencer';
+    let dmg = 0, km = 0, dias = 0;
+    const fin = v.hasta < H ? v.hasta : H;
+    for (let f = v.desde; f <= fin; f = addDias(f, 1)) {
+      const d = S.dias[f]; if (!d) continue;
+      const k = kmDia(d); km += k; if (k >= md) dias++;
+      dmg += k * 10 + (d.ejercicio || []).length * 20 + (d.ejercicio || []).filter(e => e.id === 'jefe').length * 40;
+      if (LS.CHECKS_COMIDA.every(x => comOn(d, x.id))) dmg += 10;
+    }
+    let hp;
+    if (t === 'huir') { hp = Math.max(1, Math.round(meta * 0.8 * f7)) * 10; dmg = km * 10; }
+    else if (t === 'resistir') { hp = Math.max(1, Math.round(5 * f7)) * 10; dmg = dias * 10; }
+    else hp = Math.max(1, Math.round(meta * f7)) * 10;
+    dmg = Math.round(dmg);
+    return { e: v.j.e, n: v.j.n, tipo: t, x: v.j.x || '', arte: v.j.arte || LS.JEFE_ARTE[v.j.n], img: LS.imgJefe ? LS.imgJefe(v.j.n) : '', hp, dmg, km, dias, vencido: dmg >= hp,
+      desde: v.desde, hasta: v.hasta, quedan: Math.max(0, diffDias(H, v.hasta)), nuevo: !!v.nuevo, v };
+  }
+  // lo que falta, contado como lo cuenta cada tipo
+  function faltaJefe(J) {
+    const vida = Math.max(0, J.hp - J.dmg);
+    if (J.tipo === 'resistir') { const n = Math.ceil(vida / 10); return `${n} ${n === 1 ? 'día' : 'días'} llegando a tu meta`; }
+    return `unos ${fmtKm(vida / 10)} km`;
+  }
+  function vidaJefeTxt(J) {
+    const vida = Math.max(0, J.hp - J.dmg);
+    if (J.vencido) return J.tipo === 'huir' ? 'lo has dejado atrás' : J.tipo === 'resistir' ? `${J.dias} días aguantados` : 'sin vida';
+    if (J.tipo === 'huir') return `te saca ${fmtKm(vida / 10)} km de ventaja`;
+    if (J.tipo === 'resistir') return `${J.dias} de ${J.hp / 10} días aguantados`;
+    return `${vida} / ${J.hp} de vida`;
+  }
   function jefeSemana(lunes, rutaId) {
     const c = S.config, hp = (Number(c.metaSemana) || 25) * 10;
     let dmg = 0, km = 0;
@@ -218,8 +262,10 @@
       misionesTot += n; est.forEach(x => { if (x.ok) X[SEC_MISION[x.m.id] || 'cocina'] += 20; }); if (n === 3) { diasPerfectos++; X.global += 30; }
     }
     let retosSemTot = 0;
+    // hasta v63 los jefes iban por semanas; desde v64 cada jefe tiene su propia ventana
+    const corteJefes = c.jefeDesde || lunesDe(H);
     for (let l = lunesDe(c.inicio); l <= H; l = addDias(l, 7)) {
-      if (c.inicio > H) break; if (jefeSemana(l, ruta.id).vencido) { jefesTot++; X.viaje += 100; }
+      if (c.inicio > H) break; if (l < corteJefes && jefeSemana(l, ruta.id).vencido) { jefesTot++; X.viaje += 100; }
       const rs = retosSemana(l), n = rs.filter(x => x.ok).length; retosSemTot += n; rs.forEach(x => { if (x.ok) X[SEC_RETO[x.r.id] || 'cocina'] += 50; }); if (n === rs.length) X.global += 50;
     }
     // racha de días llegando a la meta de km
@@ -241,7 +287,9 @@
     // rivales
     const ra = c.rutaActiva || {}, dias = Math.max(0, diffDias(ra.desde || c.inicio, H) + 1);
     const rivales = (LS.RIVALES[ruta.id] || LS.RIVALES._).map(([e, n, v]) => ({ e, n, v, pos: Math.min(ruta.km, v * (c.inicio > H ? 0 : dias)) }));
-    const jefe = jefeSemana(lunesDe(H), ruta.id);
+    const jefe = jefeDatos(jefeVentana(H, ruta, prog), H);
+    Object.entries(c.jefesHist || {}).forEach(([k, x]) => { if (x && x.ok && k !== jefe.desde) { jefesTot++; X.viaje += 100; } });
+    if (jefe.vencido) { jefesTot++; X.viaje += 100; }
     // métricas para los logros
     const st = metricas({ retosSemTot, totalKm, rachaMaxKm, misionesTot, diasPerfectos, jefesTot, pergTot, rutasComp, record, recibidos, c, H, meta, rutas, ruta, prog, total, euros });
     st.nivel = Math.floor(Math.sqrt((X.viaje + X.forja + X.cocina + X.global) / 60)) + 1;
@@ -341,8 +389,8 @@
     const Ps = sig ? LS.paradaInfo(r, idx + 1) : null;
     const lugarMV = LS.ATLAS && LS.ATLAS[r.id] ? (r.id === 'cursos' ? ['Little Whinging', 'Londres', 'el castillo', 'el campo'][LS.regionActual(r, prog)] : LS.ATLAS[r.id][LS.regionActual(r, prog)].n.replace(/^(El|La|Las|Los) /, m => m.toLowerCase())) : 'el camino';
     const feD = LS.fechaEspecial && !opts.sinMundo ? LS.fechaEspecial(ui.perfil) : null;
-    let h = `<div class="escenawrap">${LS.escenaSVG(r, idx, { avatar: S.config.avatar || '🥾', alto: opts.alto })}${LS.mundo && !opts.sinMundo ? LS.mundo.capa() : ''}${feD && feD.deco ? LS.decoFechaHTML(feD.deco) : ''}
-      <div class="escenacap"><span class="ebioma">📍 Estás en · ${esc(P.B.n)}</span><b>${esc(x.nombre)}</b></div>
+    let h = `<div class="escenawrap${LS.tienePintura && LS.tienePintura(r, idx) ? ' pintada' + (LS.rotuloAbajo && LS.rotuloAbajo(r, idx) ? ' rot-abajo' : '') : ''}">${LS.escenaSVG(r, idx, { avatar: S.config.avatar || '🥾', alto: opts.alto })}${LS.mundo && !opts.sinMundo ? LS.mundo.capa() : ''}${feD && feD.deco ? LS.decoFechaHTML(feD.deco) : ''}
+      <div class="escenacap"><span class="ebioma">📍 Estás en · ${esc(r.id === 'cursos' && LS.ATLAS && LS.regionActual ? LS.ATLAS.cursos[LS.regionActual(r, prog)].n : P.B.n)}</span><b>${esc(x.nombre)}</b></div>
       ${sig && !opts.sinSig ? `<div class="esig" style="--bc:${(Ps.B.suelo || Ps.B.cielo)[1]}">${Ps.icono} Siguiente: <b>${esc(sig.nombre)}</b> · ${fmtKm(Math.max(0, sig.km - prog))} km</div>` : ''}</div>${LS.mundo && !opts.sinMundo ? LS.mundo.linea(lugarMV) : ''}`;
     if (opts.proximas) {
       const prox = r.hitos.slice(idx + 1, idx + 7);
@@ -431,7 +479,7 @@
   }
 
   /* ---------- pegatinas y medallas (taller por capas, v2) ---------- */
-  const pegURL = d => d.v === 2 ? LS.pegatinaURL2(d) : LS.pegatinaURL(d.pegatina);
+  const pegURL = d => d.v === 3 ? LS.pegatinaURL3(d) : d.v === 2 ? LS.pegatinaURL2(d) : LS.pegatinaURL(d.pegatina);
   const medURL = d => d.v === 2 ? LS.medallaURL2(d) : 'data:image/svg+xml;utf8,' + encodeURIComponent(LS.medallaSVG(d));
   const fmtNum = n => Math.round(n * 10) / 10 === Math.round(n) ? String(Math.round(n)) : fmtKm(n);
   function fechaDeTs(t) {
@@ -490,13 +538,13 @@
   const quien = id => (LS.FAMILIA[id] || {}).nombre || '';
   function cartaReto(it) {
     const d = it.data || {}, cl = (LS.CLASES_RETO || {})[d.clase];
-    const ico = d.icono ? `<span class="cico">${LS.icono(d.icono)}</span>` : `<span class="cico">${esc(d.emoji || '🎯')}</span>`;
+    const ico = d.icono ? `<span class="cico${LS.GI[d.icono] ? ' lacre' : ''}">${LS.icono(d.icono)}</span>` : `<span class="cico">${esc(d.emoji || '🎯')}</span>`;
     const dif = d.v === 2 ? `<span class="cdif" title="Dificultad">${[1, 2, 3].map(i => `<span class="${i <= (d.dif || 1) ? 'on' : ''}">${LS.icono('espadas')}</span>`).join('')}</span>` : '';
-    return `<div class="carta ${esc(d.clase || '')}"><div class="ccab"><span class="cclase">${cl ? `${cl.e} ${esc(cl.n)}` : '🎯 Reto'}</span>${dif}</div>${ico}
+    return `<div class="carta ${esc(d.clase || '')}"><div class="ccab"><span class="cclase">${cl ? `${cl.gi ? LS.giSVG(cl.gi) : cl.e} ${esc(cl.n)}` : '🎯 Reto'}</span>${dif}</div>${ico}
       <h3 id="prevTitulo">${esc(d.titulo || (d.cond ? LS.textoCond(d.cond) : 'Tu reto'))}</h3><p id="prevDesc">${esc(d.desc || '')}</p>
-      ${d.clase === 'medible' && d.cond ? `<div class="ccond">📏 ${esc(LS.textoCond(d.cond))}</div>` : ''}
-      <div class="cpie"><span>⏳ ${d.dias || 7} ${Number(d.dias) === 1 ? 'día' : 'días'}</span><span>+${xpReto(it)} XP</span></div>
-      ${d.premio ? `<div class="cpremio">🎁 Premio: <b>${esc(d.premio)}</b></div>` : ''}<div class="cfirma">— ${esc(quien(it.autor))}</div></div>`;
+      ${d.clase === 'medible' && d.cond ? `<div class="ccond">${LS.giSVG('measure-tape')} ${esc(LS.textoCond(d.cond))}</div>` : ''}
+      <div class="cpie"><span>${LS.giSVG('hourglass')} ${d.dias || 7} ${Number(d.dias) === 1 ? 'día' : 'días'}</span><span>+${xpReto(it)} XP</span></div>
+      ${d.premio ? `<div class="cpremio">${LS.giSVG('present')} Premio: <b>${esc(d.premio)}</b></div>` : ''}<div class="cfirma">— ${esc(quien(it.autor))}</div></div>`;
   }
   function estadoRetoHTML(it, paraPapa) {
     const R = estadoReto(it), au = quien(it.autor), d = it.data || {}, yo = ui.perfil === it.autor;
@@ -516,10 +564,18 @@
     }
     return '';
   }
+  function rutaPrevSVG(ic, nombre, n) {
+    const p = k => LS.GI[k] ? LS.GI[k].d : '';
+    const paradas = Math.max(0, Math.min(4, (n || 1) - 1));
+    let marcas = ''; for (let i = 1; i <= paradas; i++) { const t = i / (paradas + 1), x = 20 + t * 270, y = 90 - Math.sin(t * Math.PI * 1.6) * 40; marcas += `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="5" fill="#3e6b3a" stroke="#fbf4e2" stroke-width="2"/>`; }
+    return `<svg viewBox="0 0 320 130" width="100%"><path d="M22 96 C80 20 150 120 210 56 S286 40 296 36" fill="none" stroke="#8b6a3e" stroke-width="3" stroke-dasharray="7 6"/>${marcas}
+      <g transform="translate(4 74) scale(.07)"><path d="${p('walking-boot')}" fill="#5a3f22"/></g><g transform="translate(270 2) scale(.1)"><path d="${p(ic)}" fill="#8b2e1f"/></g>
+      <text x="314" y="122" text-anchor="end" font-family="Pinyon Script, cursive" font-size="22" fill="#3a2816">${esc(String(nombre).slice(0, 34))}</text></svg>`;
+  }
   function draftReto(D) {
     const cd = D.clase === 'medible' ? (LS.COND_MEDALLA.find(x => x.id === D.cond) || LS.COND_MEDALLA[0]) : null;
     const cond = cd ? { id: cd.id, n: Number(D.condN || cd.ops[0]) } : undefined;
-    return { v: 2, clase: D.clase, titulo: (D.titulo || '').trim() || (cond ? LS.textoCond(cond) : ''), desc: D.desc || '', icono: D.icono || 'diana', dif: Number(D.dif || 1), dias: Number(D.dias || 7), premio: D.premio || '', cond };
+    return { v: 2, clase: D.clase, titulo: (D.titulo || '').trim() || (cond ? LS.textoCond(cond) : ''), desc: D.desc || '', icono: D.icono || 'archery-target', dif: Number(D.dif || 1), dias: Number(D.dias || 7), premio: D.premio || '', cond };
   }
   // sellos que le tocan poner a esta persona (retos locos o en familia que papá dice haber hecho)
   function sellosPendientesHTML() {
@@ -536,13 +592,13 @@
     if (it.tipo === 'medalla') { const pr = progresoMedalla(it); return `<img class="${pr && !pr.ok ? 'porganar' : ''}" src="${medURL(d)}" alt="">`; }
     if (it.tipo === 'cancion' && d.videoId) return `<img src="https://i.ytimg.com/vi/${esc(d.videoId)}/default.jpg" alt="">`;
     if (it.tipo === 'reto') return d.icono ? LS.icono(d.icono) : esc(d.emoji || '🎯');
-    if (it.tipo === 'ruta') return esc(d.emoji || '🗺️');
-    if (it.tipo === 'mensaje') return esc((d.emojis || [])[0] || '💌');
+    if (it.tipo === 'ruta') return d.icono && LS.GI[d.icono] ? LS.giSVG(d.icono, '', 'th-gi') : esc(d.emoji || '🗺️');
+    if (it.tipo === 'mensaje') return d.v === 2 ? ((d.sellos || [])[0] ? LS.giSVG(d.sellos[0], '', 'th-gi') : '💌') : esc((d.emojis || [])[0] || '💌');
     return TIPOS[it.tipo] ? TIPOS[it.tipo].e : '🎁';
   }
   function titulo(it) {
     const d = it.data || {};
-    if (it.tipo === 'pegatina') return d.v === 2 ? LS.nombrePegatina(d) : (LS.PEGATINAS[d.pegatina] || {}).nombre || 'Pegatina';
+    if (it.tipo === 'pegatina') return d.v >= 2 ? LS.nombrePegatina(d) : (LS.PEGATINAS[d.pegatina] || {}).nombre || 'Pegatina';
     if (it.tipo === 'medalla') return d.nombre || 'Medalla';
     if (it.tipo === 'reto') return d.titulo || 'Reto';
     if (it.tipo === 'ruta') return d.nombre || 'Ruta';
@@ -551,6 +607,37 @@
     if (it.tipo === 'cancion') return d.texto || 'Canción';
     return TIPOS[it.tipo] ? TIPOS[it.tipo].n : 'Sorpresa';
   }
+  /* v66 · cartas: de la Comarca para papá, de lechuza para Tania */
+  function cartaTema(it) { return (it.data || {}).para === 'tania' ? 'hp' : 'tm'; }
+  function cartaFecha(it) { const f = parse(fechaDeTs(it.creado || Date.now())); return `${f.getDate()} de ${MESES[f.getMonth()]}`; }
+  function cartaHTML(it) {
+    const d = it.data || {}, hp = cartaTema(it) === 'hp', au = LS.FAMILIA[it.autor] || { nombre: '?' }, ninas = it.autor === 'lucia' || it.autor === 'mar';
+    const saludo = hp ? 'Querida tía Tania:' : it.autor === 'lorena' ? 'Mi querido caminante:' : 'Querido papá:';
+    const cierre = hp ? (ninas ? 'Tu sobrina que te quiere,' : 'Con cariño,') : it.autor === 'lorena' ? 'Con todo mi amor, desde casa,' : 'Con cariño, desde la Comarca,';
+    const sellos = (d.sellos || []).filter(k => LS.GI[k]);
+    const marg = sellos.length ? (hp ? `<div class="carta-sellos">${sellos.map(k => `<span>${LS.giSVG(k)}</span>`).join('')}</div>` : `<div class="carta-margen">${sellos.map(k => `<span>${LS.giSVG(k)}</span>`).join('')}</div>`) : '';
+    const ll = it.llego ? `<p class="carta-pie">Te llegó ${it.llego.l ? `en ${esc(it.llego.l)}, ` : ''}km ${fmtKm(it.llego.km)}.<br>Guardada en ${hp ? 'tu baúl' : 'el Libro Rojo'}.</p>` : '';
+    return `<div class="misiva carta-${hp ? 'hp' : 'tm'}"><div class="carta-hoja">${hp ? '' : '<span class="carta-lacreroto"></span>'}${marg}
+      <div class="carta-lugar">${hp ? '' : 'Desde casa, a '}${esc(cartaFecha(it))}</div>
+      <div class="carta-saludo">${esc(saludo)}</div>
+      ${d.texto ? `<p class="carta-texto">${esc(d.texto)}</p>` : ''}
+      <div class="carta-cierre">${esc(cierre)}</div><div class="carta-firma">${esc(au.nombre)}</div>
+      ${!hp && LS.runas ? `<div class="carta-runas">${esc(LS.runas(au.nombre, 'futhorc'))}</div>` : ''}
+      ${d.pd ? `<div class="carta-pd">P. D.: ${esc(d.pd)}</div>` : ''}</div>${ll}</div>`;
+  }
+  function cartaCerradaHTML(it, C) {
+    const hp = cartaTema(it) === 'hp', au = LS.FAMILIA[it.autor] || { nombre: '?' }, d = it.data || {};
+    if (hp) {
+      const sig = C && C.ruta.hitos[C.idx + 1];
+      return `<div class="carta-llega carta-hp"><p class="carta-rot">Correo de lechuza</p><p class="carta-intro">Una lechuza ha dejado caer un sobre en tu regazo.</p>
+        <div class="carta-sobre"><div class="dir"><b>Tía Tania</b>El sillón junto a la ventana<br>Casa de la abuela<br>${sig ? `Camino de ${esc(sig.nombre)}` : 'Al final del camino'}</div>
+        <div class="sello">${LS.giSVG((d.sellos || [])[0] && LS.GI[d.sellos[0]] ? d.sellos[0] : 'owl')}</div><div class="lacre"><b>${esc(au.nombre[0])}</b></div></div>
+        <button class="btn block carta-btn" data-a="abrirCarta" data-id="${it.id}">Abrir el sobre</button></div>`;
+    }
+    return `<div class="carta-llega carta-tm"><p class="carta-rot">Alforja de viaje</p><p class="carta-intro">Un mensajero de ${it.autor === 'lorena' ? 'casa' : 'la Comarca'} te ha alcanzado en el camino.</p>
+      <div class="carta-doblada"><div class="lacre">${LS.emblemaSVG ? LS.emblemaSVG('hoja') : ''}</div><div class="de">de ${esc(au.nombre)}</div></div>
+      <button class="btn block carta-btn" data-a="abrirCarta" data-id="${it.id}">Romper el lacre</button>${C ? `<p class="carta-pie">${LS.JUG && LS.JUG.padre ? 'Estás' : 'Estás'} en ${esc(C.ruta.hitos[C.idx].nombre)}, km ${fmtKm(C.prog)}</p>` : ''}</div>`;
+  }
   function contenido(it, paraPapa) {
     const d = it.data || {}, autor = LS.FAMILIA[it.autor] || { nombre: '?', emoji: '' };
     let h = `<div class="reveal stack"><div class="muted small">${autor.emoji} De ${esc(autor.nombre)}</div>`;
@@ -558,7 +645,7 @@
       case 'pegatina': h += `<img class="st" src="${pegURL(d)}" alt=""><h2>${esc(titulo(it))}</h2>${d.texto ? `<p>${esc(d.texto)}</p>` : ''}`; break;
       case 'dibujo': h += `<div class="marco"><img src="${d.img}" alt="${esc(d.titulo || 'Obra de arte')}"></div>${d.titulo ? `<h2 style="justify-content:center"><i>${esc(d.titulo)}</i></h2>` : ''}${d.texto ? `<p>${esc(d.texto)}</p>` : ''}`; break;
       case 'foto': h += `<img class="ph" src="${d.img}" alt="Foto">${d.texto ? `<p>${esc(d.texto)}</p>` : ''}`; break;
-      case 'mensaje': h += `<div class="e">${esc((d.emojis || []).join(' ') || '💌')}</div><p style="font-size:20px">${esc(d.texto || '')}</p>`; break;
+      case 'mensaje': h += d.v === 2 ? cartaHTML(it) : `<div class="e">${esc((d.emojis || []).join(' ') || '💌')}</div><p style="font-size:20px">${esc(d.texto || '')}</p>`; break;
       case 'voz': h += `<div class="e">🎤</div><audio controls src="${d.audio}" style="width:100%"></audio>`; break;
       case 'cancion': h += `<div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/${esc(d.videoId)}" allow="autoplay; encrypted-media" allowfullscreen title="Canción"></iframe></div>${d.texto ? `<p>${esc(d.texto)}</p>` : ''}<a href="https://www.youtube.com/watch?v=${esc(d.videoId)}" target="_blank" rel="noopener">Abrir en YouTube</a>`; break;
       case 'medalla': {
@@ -570,7 +657,7 @@
         break;
       }
       case 'reto': h += cartaReto(it) + (paraPapa ? estadoRetoHTML(it, true) : ''); break;
-      case 'ruta': h += `<div class="e">${esc(d.emoji || '🗺️')}</div><h2>${esc(d.nombre)}</h2><p>${esc(d.intro || '')}</p>
+      case 'ruta': h += `<div class="e">${d.icono && LS.GI[d.icono] ? LS.giSVG(d.icono, '', 'ruta-gi') : esc(d.emoji || '🗺️')}</div><h2>${esc(d.nombre)}</h2><p>${esc(d.intro || '')}</p>
         <ol style="text-align:left">${(d.hitos || []).map(x => `<li><b>${esc(x.nombre)}</b> · ${fmtKm(x.km)} km${x.texto ? `<br><span class="muted small">${esc(x.texto)}</span>` : ''}</li>`).join('')}</ol>`;
         if (paraPapa) {
           const act = (S.config.rutaActiva || {}).id === 'item-' + it.id;
@@ -723,7 +810,7 @@
     h += RS.map(x => `<div class="rsem ${x.ok ? 'ok' : ''}"><span class="me">${x.ok ? '✅' : x.r.e}</span><div class="grow"><div class="row"><b class="grow">${esc(x.t)}</b><span class="small">${fmtN(x.v)} / ${x.m} ${x.r.u}</span></div><div class="progress" style="height:8px;margin-top:4px"><i style="width:${Math.min(100, x.v / x.m * 100).toFixed(0)}%"></i></div></div>${x.r.doc ? `<button class="docbtn" data-a="ref" data-id="${x.r.doc}" title="Por qué">📚</button>` : ''}</div>`).join('');
     // jefe de la semana
     const J = C.G.jefe, vida = Math.max(0, J.hp - J.dmg);
-    if (lunes === lunesDe(hoy())) h += `<div class="jefemin ${J.vencido ? 'venc' : ''}"><span class="je">${J.vencido ? '💀' : J.e}</span><div class="grow"><b>⚔️ ${esc(J.n)}</b>${J.vencido ? ' <span class="tag green">¡derrotado! +100 XP</span>' : ''}<div class="hp"><i style="width:${(vida / J.hp * 100).toFixed(0)}%"></i></div><span class="small muted">${vida}/${J.hp} de vida · cada km quita 10, cada sesión de Forja 20 y cada día 5/5 en comida 10</span></div></div>`;
+    if (lunes === lunesDe(hoy())) { const TJ = LS.TIPOS_JEFE[J.tipo]; h += `<div class="jefemin ${J.vencido ? 'venc' : ''}">${J.img ? `<img class="jefelamina mini ${J.vencido ? 'venc' : ''}" src="${J.img}" alt="">` : `<span class="je">${J.vencido ? (J.tipo === 'vencer' ? '💀' : '✨') : J.e}</span>`}<div class="grow"><b>${TJ.e} ${esc(J.n)}</b>${J.vencido ? ` <span class="tag green">${TJ.gana} +100 XP</span>` : ''}<div class="hp"><i style="width:${(vida / J.hp * 100).toFixed(0)}%"></i></div><span class="small muted">${vidaJefeTxt(J)} · ${J.quedan ? `hasta el ${DIAS[parse(J.hasta).getDay()]} ${parse(J.hasta).getDate()}` : 'último día'}</span></div></div>`; }
     const retos = S.items.filter(i => i.tipo === 'reto' && i.estado === 'aprobado' && i.aceptado && ['activo', 'esperando', 'escapado'].includes(estadoReto(i).e));
     if (retos.length) h += `<div class="pasillo">🎯 Retos de la Compañía</div>${retos.map(r => { const R = estadoReto(r), d = r.data || {};
       return `<div class="retomin ${R.e}" data-a="ver" data-id="${r.id}"><span class="cico">${d.icono ? LS.icono(d.icono) : esc(d.emoji || '🎯')}</span><div class="grow"><b>${esc(d.titulo || '')}</b><div class="small muted">de ${esc(quien(r.autor))} · ${R.e === 'esperando' ? `esperando su sello` : R.e === 'escapado' ? 'se escapó, ¿otra vez?' : R.quedan === 1 ? 'último día' : `quedan ${R.quedan} días`} · +${xpReto(r)} XP</div>${R.pr ? `<div class="progress" style="height:7px;margin-top:4px"><i style="width:${(R.pr.r * 100).toFixed(0)}%"></i></div>` : ''}</div>›</div>`; }).join('')}`;
@@ -861,8 +948,8 @@
       const dias = Math.ceil((C.sig.km - C.prog) / ritmo), diasFin = Math.ceil((C.ruta.km - C.prog) / ritmo);
       out.push(['🔮', `A tu ritmo (${fmtKm(ritmo)} km/día) llegarás a <b>${esc(C.sig.nombre)}</b> hacia el ${fmtFecha(addDias(H, dias))}, y al final de la ruta en unos ${diasFin} días.`, 8]);
     }
-    const J = G.jefe, quedan = Math.max(0, J.hp - J.dmg) / 10, dl = 7 - dow;
-    if (!J.vencido && C.empezado) out.push([J.e, `Para vencer a ${esc(J.n)} te faltan unos <b>${fmtKm(quedan)} km</b> en ${dl} ${dl === 1 ? 'día' : 'días'}: ${fmtKm(quedan / dl)} km al día.`, 7]);
+    const J = G.jefe, quedan = Math.max(0, J.hp - J.dmg) / 10, dl = J.quedan + 1;
+    if (!J.vencido && C.empezado) out.push([J.e, J.tipo === 'resistir' ? `Para resistir a ${esc(J.n)} te faltan <b>${faltaJefe(J)}</b> en ${dl} ${dl === 1 ? 'día' : 'días'}.` : `Para ${J.tipo === 'huir' ? 'escapar de' : 'vencer a'} ${esc(J.n)} te faltan <b>${fmtKm(quedan)} km</b> en ${dl} ${dl === 1 ? 'día' : 'días'}: ${fmtKm(quedan / dl)} km al día.`, 7]);
     if (G.sigPerg && G.sigPerg.km - C.prog <= (Number(c.metaDia) || 4)) out.push(['📜', `Tu próximo pergamino está a solo <b>${fmtKm(Math.max(0, G.sigPerg.km - C.prog))} km</b>: hoy puedes desbloquearlo.`, 9]);
     const conF = [], sinF = [];
     Object.keys(S.dias).forEach(f => { const d = S.dias[f], sg = S.dias[addDias(f, 1)]; if (sg && sg.espalda != null) ((d.ejercicio || []).length ? conF : sinF).push(sg.espalda); });
@@ -901,13 +988,17 @@
       <p class="small muted" style="margin:6px 0 0">${n === 3 ? '¡Día perfecto! +30 XP extra.' : 'Las 3 juntas dan +30 XP extra. Cambian cada día.'}</p></div>`;
   }
   function tarjetaJefe(C, corta) {
-    const J = C.G.jefe, vida = Math.max(0, J.hp - J.dmg), pct = vida / J.hp * 100;
-    const dleft = 6 - ((parse(hoy()).getDay() + 6) % 7);
-    const faltaKm = Math.max(0, vida / 10);
-    if (corta) return `<div class="small">⚔️ ${J.vencido ? `¡Papá ha derrotado a <b>${esc(J.n)}</b> esta semana!` : `Papá contra <b>${esc(J.n)}</b> ${J.e}: le quedan ${vida} de vida.`}</div>`;
-    return `<div class="card jefe ${J.vencido ? 'venc' : ''}"><h2>⚔️ Jefe de la semana <span class="tag">${J.vencido ? '¡derrotado!' : dleft === 0 ? 'último día' : `quedan ${dleft} días`}</span></h2>
-      <div class="row">${LS.JEFE_ARTE[J.n] ? `<img class="jefeimg ${J.vencido ? 'venc' : ''}" src="${LS.piezaURL(LS.JEFE_ARTE[J.n])}" alt="">` : `<span class="je">${J.vencido ? '💀' : J.e}</span>`}<div class="grow"><b>${esc(J.n)}</b><div class="hp"><i style="width:${pct.toFixed(0)}%"></i></div><div class="small muted">${vida} / ${J.hp} de vida</div></div></div>
-      <p class="small" style="margin-bottom:0">${J.vencido ? `¡Victoria! +100 XP. Esta semana llevas ${fmtKm(J.km)} km.` : `Cada km le quita 10 de vida, cada sesión de la Forja 20 y cada día de 5/5 en comida 10. Te faltan unos <b>${fmtKm(faltaKm)} km</b>.`}</p></div>`;
+    const J = C.G.jefe, TJ = LS.TIPOS_JEFE[J.tipo] || LS.TIPOS_JEFE.vencer, vida = Math.max(0, J.hp - J.dmg), pct = vida / J.hp * 100;
+    const hasta = `${DIAS[parse(J.hasta).getDay()]} ${parse(J.hasta).getDate()}`;
+    if (corta) {
+      const verbo = { vencer: 'lucha contra', huir: 'huye de', resistir: 'aguanta a' }[J.tipo];
+      return `<div class="small">${TJ.e} ${J.vencido ? `¡Papá ha ${J.tipo === 'vencer' ? 'derrotado a' : J.tipo === 'huir' ? 'escapado de' : 'resistido a'} <b>${esc(J.n)}</b>!` : `Papá ${verbo} <b>${esc(J.n)}</b> ${J.e}: le faltan ${faltaJefe(J)} hasta el ${hasta}.`}</div>`;
+    }
+    const img = J.img ? `<img class="jefelamina ${J.vencido ? 'venc' : ''}" src="${J.img}" alt="${esc(J.n)}">` : J.arte ? `<img class="jefeimg ${J.vencido ? 'venc' : ''}" src="${LS.piezaURL(J.arte)}" alt="">` : `<span class="je">${J.vencido ? (J.tipo === 'vencer' ? '💀' : '✨') : J.e}</span>`;
+    return `<div class="card jefe jefe-${J.tipo} ${J.vencido ? 'venc' : ''}"><h2>${TJ.e} Jefe del camino <span class="tag">${J.vencido ? TJ.gana : J.quedan === 0 ? 'último día' : `quedan ${J.quedan + 1} días`}</span></h2>
+      <div class="row">${img}<div class="grow"><b>${esc(J.n)}</b> <span class="tag tipojefe">${TJ.e} ${TJ.n}</span><div class="hp"><i style="width:${pct.toFixed(0)}%"></i></div><div class="small muted">${vidaJefeTxt(J)} · hasta el ${hasta}</div></div></div>
+      ${J.x ? `<p class="jefe-lore">${esc(J.x)}</p>` : ''}
+      <p class="small" style="margin-bottom:0">${J.vencido ? `${TJ.gana} +100 XP. Desde que apareció llevas ${fmtKm(J.km)} km.` : `${TJ.regla} Te faltan <b>${faltaJefe(J)}</b>.`}</p></div>`;
   }
   /* ================= VIAJE ================= */
   const TIER = { '🥉': ['#e9a66b', '#a0612b'], '🥈': ['#eef1f5', '#9aa3ae'], '🥇': ['#ffe27a', '#c99a06'], '💎': ['#c9f1ff', '#3aa6d8'], '🎖️': ['#e7d4ff', '#7a4fc2'] };
@@ -2408,11 +2499,37 @@
       <p class="small muted">Se conservan tu clave, tus sesiones propias, tus favoritos y estos ajustes. Lo de papá no se toca. Antes descarga una copia por si acaso.</p>`;
     h += `
       <button class="btn red sm" data-a="modal" data-m="reiniciar">Empezar de cero…</button></div>`;
+    h += `<div class="card creditos"><h2>📜 Créditos</h2><p class="small" style="margin:0">Sellos de las cartas, pegatinas e iconos: <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a>, por ${esc((LS.GI_AUTORES || []).map(a => ({ lorc: 'Lorc', delapouite: 'Delapouite', skoll: 'Skoll', sbed: 'Sbed', 'caro-asercion': 'Caro Asercion', 'pepijn-poolman': 'Pepijn Poolman', rihlsul: 'Rihlsul', sparker: 'Sparker', 'carl-olsen': 'Carl Olsen', darkzaitzev: 'DarkZaitzev' })[a] || a).join(', '))}, con licencia CC BY 3.0.<br>Tipografías con licencia SIL OFL. Mapas, textos, viñetas y runas: hechos para La Senda.</p></div>`;
     if (store.modo === 'local') h += `<div class="card"><h2>🧪 Modo prueba</h2><div class="row wrapr"><button class="btn soft sm" data-a="ejemplo">Cargar datos de ejemplo</button><button class="btn red sm" data-a="borrarTodo">Borrar todo</button></div></div>`;
     return `<div class="wrap">${h}</div>`;
   }
 
   /* ================= RINCÓN (Lucía, Mar) y GUARDIANA (Lorena) ================= */
+  /* v63 · las niñas (y mamá) ven el mismo mapa que papá y Tania: la viñeta de la parada y el atlas */
+  function mapaFamiliaHTML(r, prog, idx, quien, kmHoy) {
+    const atlas = LS.tieneAtlas && LS.tieneAtlas(r)
+      ? LS.atlasHTML(r, prog, { sel: (ui.atlasSel || {})[r.id], nombre: quien, perfil: ui.perfil, kmHoy: kmHoy || 0, paseo: kmHoy ? ui.atlasPaseo : null })
+      : mapaSVG(r, prog, true);
+    return `<div class="mapafam">${escenaParada(r, idx, prog, { sinMundo: true })}<div class="mapafam-atlas">${atlas}</div></div>`;
+  }
+  /* de la libreta de Tania solo se enseña por dónde va: ni comidas, ni ejercicios, ni diario */
+  function mapaTaniaHTML() {
+    if (!ST || !ST.config) return '';
+    const s0 = S; S = ST; LS.usarJugador('tania');
+    try {
+      const ra = S.config.rutaActiva || { id: 'cursos', desdeKm: 0 };
+      const r = LS.RUTAS.find(x => x.id === ra.id) || LS.RUTAS.find(x => x.id === 'cursos');
+      if (!r) return '';
+      let tot = 0; for (const d of Object.values(S.dias || {})) tot += kmDia(d);
+      const prog = clamp(tot - (Number(ra.desdeKm) || 0), 0, r.km);
+      let idx = 0; r.hitos.forEach((h, i) => { if (h.km <= prog + 1e-9) idx = i; });
+      const sig = r.hitos[idx + 1];
+      return `<div class="card accent mapatania"><h2>🦉 ¿Por dónde va la tía Tania?</h2>
+        <p class="small" style="margin-bottom:6px">${esc(r.emoji || '🦉')} Está en <b>${esc(r.hitos[idx].nombre)}</b>${sig ? `, de camino a <b>${esc(sig.nombre)}</b>` : ''} · ${fmtKm(prog)} km de ${fmtKm(r.km)}</p>
+        ${mapaFamiliaHTML(r, prog, idx, 'Tania', 0)}</div>`;
+    } catch (e) { console.error('mapa de Tania', e); return ''; }
+    finally { S = s0; activar(); }
+  }
   function resumenPapa(C) {
     const d = S.dias[hoy()] || {};
     const nc = LS.CHECKS_COMIDA.filter(k => comOn(d, k.id)).length;
@@ -2420,7 +2537,7 @@
       <div class="stat"><div><b>${fmtKm(kmDia(d))}</b><span>km hoy</span></div><div><b>${(d.ejercicio || []).length}</b><span>ejercicios</span></div><div><b>${nc}/5</b><span>comida sana</span></div></div>
       <div class="stat"><div><b>${C.racha}</b><span>días sin cerveza</span></div><div><b>${C.nivel}</b><span>nivel</span></div><div><b>${fmtKm(C.totalKm)}</b><span>km en total</span></div></div>
       <p class="small" style="margin-bottom:6px">${esc(C.ruta.emoji)} Está en <b>${esc(C.ruta.hitos[C.idx].nombre)}</b>${C.sig ? `, de camino a <b>${esc(C.sig.nombre)}</b>` : ''}</p>
-      ${mapaSVG(C.ruta, C.prog, true)}
+      ${mapaFamiliaHTML(C.ruta, C.prog, C.idx, 'Papá', kmDia(d))}
       <div style="margin-top:8px">${tarjetaJefe(C, true)}</div>
       <div class="small">🎯 Misiones de hoy: ${C.G.misionesHoy.filter(x => x.ok).length} de 3 ${C.G.misionesHoy.map(x => x.ok ? '✅' : '⬜').join('')}</div>
       ${d.platos && COMIDAS.some(([k]) => d.platos[k]) ? `<div class="small" style="margin-top:10px"><b>🍽️ Hoy papá ha comido:</b>${COMIDAS.filter(([k]) => d.platos[k]).map(([k, n]) => `<div>${n}: ${esc(d.platos[k])}</div>`).join('')}</div>` : ''}</div>`;
@@ -2430,11 +2547,15 @@
     return `<div class="card"><h2>✨ Sella el día de papá</h2><div class="sellos">${Object.entries(SELLOS).map(([k, s]) => `<button class="sello ${mio === k ? 'on' : ''}" data-a="sellar" data-v="${k}"><span class="e">${s.e}</span>${s.n}</button>`).join('')}</div></div>`;
   }
   function tilesCrear() {
-    const guardiana = ui.perfil === 'lorena';
+    // v71 · tarjetas de pergamino con icono grabado; la carta, la primera y a todo el ancho
+    const guardiana = ui.perfil === 'lorena', aT = ui.para === 'tania' && !guardiana;
     const q = quedanDibujos();
-    return `<div class="tiles">${Object.entries(TIPOS).filter(([, t]) => !t.oculto).map(([k, t]) => {
-      const agot = k === 'dibujo' && q === 0;
-      return `<button class="tile ${agot ? 'agotado' : ''}" data-a="${agot ? 'sinDibujos' : 'crear'}" data-t="${k}"><span class="e">${t.e}</span>${t.n}${NECESITA_OK[k] && !guardiana && ui.para !== 'tania' ? '<span class="ok">mamá lo revisa</span>' : ''}${k === 'dibujo' && q != null ? `<span class="ok">${q ? `te ${q === 1 ? 'queda 1 obra' : `quedan ${q} obras`} esta semana` : 'el lunes, 2 obras nuevas'}</span>` : ''}</button>`;
+    const SUB = { mensaje: aT ? 'Por lechuza, con sellos de correos' : 'Con lacre, sellos y tu firma en runas', pegatina: 'Troquelada, lacre, parche…', medalla: 'Fórjasela en oro o mithril', reto: 'Una misión con premio', ruta: 'Inventa un camino nuevo', cancion: 'Una para caminar' };
+    const orden = ['mensaje', 'pegatina', 'dibujo', 'medalla', 'reto', 'ruta', 'cancion'].filter(k => TIPOS[k] && !TIPOS[k].oculto);
+    return `<div class="tiles tiles3">${orden.map(k => {
+      const t = TIPOS[k], agot = k === 'dibujo' && q === 0;
+      const sub = k === 'dibujo' ? (q != null ? (q ? `Te ${q === 1 ? 'queda 1 obra' : `quedan ${q} obras`} esta semana` : 'El lunes, 2 obras nuevas') : 'Pinta lo que quieras') : SUB[k];
+      return `<button class="tile ${k === 'mensaje' ? 'grande' : ''} ${agot ? 'agotado' : ''}" data-a="${agot ? 'sinDibujos' : 'crear'}" data-t="${k}">${LS.giSVG(LS.GI_TIPOS[k] || 'present', '', 'tgi')}<span class="ttx"><b>${esc(t.n)}</b><i>${esc(sub)}</i>${NECESITA_OK[k] && !guardiana && !aT ? '<em>mamá lo revisa</em>' : ''}</span></button>`;
     }).join('')}</div>`;
   }
   // las obras de arte ocupan: cada niña tiene 2 por semana (de lunes a domingo)
@@ -2464,7 +2585,7 @@
     const tab = ui.tab || 'aventura';
     let h = cabecera(`¡Hola, ${esc(p.nombre)}!`, `${p.papel} de la Compañía`);
     if (tab === 'aventura') h += aventuraHTML(ui.perfil);
-    if (tab === 'inicio') { const ab = C.recibidos.filter(i => i.abierto); h += sellosPendientesHTML() + resumenPapa(C) + sellar() + vitrinaHTML(ab, false) + galeriaHTML(ab) + albumHTML(ab); }
+    if (tab === 'inicio') { const ab = C.recibidos.filter(i => i.abierto); h += sellosPendientesHTML() + resumenPapa(C) + mapaTaniaHTML() + sellar() + vitrinaHTML(ab, false) + galeriaHTML(ab) + albumHTML(ab); }
     if (tab === 'crear') { const pa = ui.para || 'papa'; h += `<h2 style="margin:4px 0 8px">¿A quién se lo mandas?</h2><div class="tabs2 parapicker"><button class="${pa === 'papa' ? 'on' : ''}" data-a="para" data-v="papa">🥾 Papá</button><button class="${pa === 'tania' ? 'on' : ''}" data-a="para" data-v="tania">🦉 Tía Tania</button></div>
       <h2 style="margin:12px 0 12px">¿Qué le mandas a ${pa === 'tania' ? 'la tía Tania' : 'papá'}?</h2>` + tilesCrear(); }
     if (tab === 'envios') h += misEnvios();
@@ -2553,7 +2674,7 @@
         ${contenido(i, false)}<div class="row" style="margin-top:12px"><button class="btn grow" data-a="aprobar" data-id="${i.id}">✅ Aprobar</button><button class="btn ghost" data-a="modal" data-m="devolver" data-id="${i.id}">↩️ Devolver</button></div></div>`).join('')
         : `<div class="card center"><div style="font-size:48px">✅</div><p>No hay nada pendiente de revisar.</p></div>`;
     }
-    if (tab === 'inicio') h += sellosPendientesHTML() + aventurasFamiliaHTML() + resumenPapa(C) + sellar();
+    if (tab === 'inicio') h += sellosPendientesHTML() + aventurasFamiliaHTML() + resumenPapa(C) + mapaTaniaHTML() + sellar();
     if (tab === 'crear') h += `<h2 style="margin:4px 0 12px">Mandar algo a papá</h2>` + tilesCrear() + `<div style="height:14px"></div>` + misEnvios();
     if (tab === 'ajustes') {
       h += `<div class="card"><h2>🔑 Tu clave</h2><p class="small">Lucía y Mar entran sin clave. Tu clave protege la revisión de lo que envían.</p>
@@ -2570,26 +2691,32 @@
     const pie = (txt) => `<label class="f">${txt || 'Mensaje (opcional)'}</label><input type="text" data-d="texto" value="${esc(D.texto || '')}" maxlength="120" placeholder="¡Ánimo, papi!">`;
     switch (t) {
       case 'pegatina': {
-        const C = calc(), P = draftPeg(D), paso = D.paso || 'dibujo';
-        const bloq = k => { const b = LS.PEG_BLOQUEOS[k]; return b && !b.ok(C) ? b : null; };
-        const pasos = [['dibujo', '🐾', 'Dibujo'], ['forma', '✂️', 'Forma'], ['fondo', '🎨', 'Color'], ['acces', '👑', 'Accesorio'], ['palabra', '🎀', 'Palabra'], ['acabado', '✨', 'Acabado']];
-        h += `<div class="taller"><div class="tprev"><img id="prevTaller" src="${LS.pegatinaURL2(P)}" alt="Tu pegatina"><button class="btn ghost sm" data-a="pegAzar">🎲 Sorpréndeme</button></div>
-          <div class="tpasos">${pasos.map(([k, e, n]) => `<button class="${paso === k ? 'on' : ''}" data-a="draft" data-k="paso" data-v="${k}"><span>${e}</span>${n}</button>`).join('')}</div><div class="tpanel">`;
+        // v66 · pegatinas v3: iconos de game-icons y formas con tema
+        const C = calc(), P = draftPeg(D), paso = D.paso || 'dibujo', aT = ui.para === 'tania' && ui.perfil !== 'lorena';
+        const U = o => LS.pegatinaURL3(Object.assign({}, P, o));
+        const bloqDe = k => { const b = LS.PEG_BLOQUEOS[LS.PEG3_BLOQUEO[k] || (LS.PEG_DIBUJOS[k] || {}).bloqueo]; return b && !b.ok(C) ? b : null; };
+        const comp = !LS.GI[P.dibujo];
+        const pasos = [['dibujo', 'oak-leaf', 'Dibujo'], ['forma', 'present', 'Forma'], ['color', 'quill-ink', 'Color']].concat(comp ? [['acces', 'pointy-hat', 'Accesorio']] : []).concat([['palabra', 'love-letter', 'Palabra'], ['acabado', 'sparkles', 'Acabado']]);
+        h += `<div class="taller"><div class="tprev"><img id="prevTaller" src="${LS.pegatinaURL3(P)}" alt="Tu pegatina"><button class="btn ghost sm" data-a="pegAzar">🎲 Sorpréndeme</button></div>
+          <div class="tpasos">${pasos.map(([k, ic, n]) => `<button class="${paso === k ? 'on' : ''}" data-a="draft" data-k="paso" data-v="${k}"><span>${LS.giSVG(LS.GI[ic] ? ic : 'sparkles')}</span>${n}</button>`).join('')}</div><div class="tpanel">`;
         if (paso === 'dibujo') {
-          const cat = D.cat || 'mazmorra';
-          h += `<div class="chips tcats">${Object.entries(LS.PEG_CATS).map(([k, n]) => `<button class="chip ${cat === k ? 'on' : ''}" data-a="draft" data-k="cat" data-v="${k}">${n}</button>`).join('')}</div>
-            <div class="stickers">${Object.entries(LS.PEG_DIBUJOS).filter(([, v]) => v.cat === cat).map(([k, v]) => { const b = bloq(v.bloqueo); return b
-              ? `<button class="bloq" data-a="pegBloq" data-t="${esc(b.txt)}" title="${esc(v.n)}"><img src="${LS.pegatinaURL2({ dibujo: k })}" alt=""><span class="cand">${LS.icono('candado')}</span></button>`
-              : `<button class="${P.dibujo === k ? 'on' : ''}" data-a="draft" data-k="dibujo" data-v="${k}" title="${esc(v.n)}"><img src="${LS.pegatinaURL2({ dibujo: k })}" alt="${esc(v.n)}"></button>`; }).join('')}</div>`;
+          const cat = LS.PEG3_CATS[D.cat] ? D.cat : (comp ? 'compania' : LS.peg3Cat(P.dibujo));
+          const lista = cat === 'compania' ? Object.keys(LS.PEG_DIBUJOS).filter(k => LS.PEG_DIBUJOS[k].cat === 'compania') : LS.PEG3_GRUPOS[cat];
+          const orden = aT ? ['magia', 'bosque', 'corazon', 'fuerza', 'comarca', 'compania'] : ['comarca', 'bosque', 'corazon', 'fuerza', 'magia', 'compania'];
+          h += `<div class="chips tcats">${orden.map(k => `<button class="chip ${cat === k ? 'on' : ''}" data-a="draft" data-k="cat" data-v="${k}">${LS.giSVG(LS.PEG3_CAT_ICONO[k])} ${esc(LS.PEG3_CATS[k])}</button>`).join('')}</div>
+            <div class="stickers">${lista.map(k => { const b = bloqDe(k), n = LS.GI[k] ? LS.GI[k].n : LS.PEG_DIBUJOS[k].n; return b
+              ? `<button class="bloq" data-a="pegBloq" data-t="${esc(b.txt)}" title="${esc(n)}"><img src="${LS.pegatinaURL3({ v: 3, dibujo: k, forma: 'troquel' })}" alt=""><span class="cand">${LS.icono('candado')}</span></button>`
+              : `<button class="${P.dibujo === k ? 'on' : ''}" data-a="pegDibujo" data-v="${k}" title="${esc(n)}"><img src="${LS.pegatinaURL3({ v: 3, dibujo: k, forma: 'troquel', color: P.color })}" alt="${esc(n)}"></button>`; }).join('')}</div>`;
         }
-        if (paso === 'forma') h += `<div class="stickers">${Object.entries(LS.PEG_FORMAS).map(([k, v]) => `<button class="${P.forma === k ? 'on' : ''}" data-a="draft" data-k="forma" data-v="${k}" title="${esc(v.n)}"><img src="${LS.pegatinaURL2(Object.assign({}, P, { forma: k, palabra: '' }))}" alt="${esc(v.n)}"></button>`).join('')}</div>`;
-        if (paso === 'fondo') h += `<div class="colores grandes">${LS.PEG_FONDOS.map(c => `<button class="${P.fondo === c ? 'on' : ''}" style="background:${LS.tonoCuaderno(c)}" data-a="draft" data-k="fondo" data-v="${c}"></button>`).join('')}</div>`;
-        if (paso === 'acces') h += `<div class="stickers">${Object.entries(LS.PEG_ACCES).map(([k, v]) => { const b = bloq(v.bloqueo); return b
-          ? `<button class="bloq" data-a="pegBloq" data-t="${esc(b.txt)}" title="${esc(v.n)}"><img src="${LS.pegatinaURL2(Object.assign({}, P, { acces: k, palabra: '' }))}" alt=""><span class="cand">${LS.icono('candado')}</span><span class="small">${esc(v.n)}</span></button>`
-          : `<button class="${(P.acces || 'nada') === k ? 'on' : ''}" data-a="draft" data-k="acces" data-v="${k}" title="${esc(v.n)}"><img src="${LS.pegatinaURL2(Object.assign({}, P, { acces: k, palabra: '' }))}" alt="${esc(v.n)}"><span class="small">${esc(v.n)}</span></button>`; }).join('')}</div>`;
-        if (paso === 'palabra') h += `<div class="chips">${LS.PEG_PALABRAS.map(w => `<button class="chip ${(P.palabra || '') === w ? 'on' : ''}" data-a="draft" data-k="palabra" data-v="${esc(w)}">${w ? esc(w) : 'Sin palabra'}</button>`).join('')}</div>
-          <label class="f">O escribe la tuya</label><input type="text" data-d="palabra" maxlength="16" value="${esc(D.palabra || '')}" placeholder="¡Papi rey!">`;
-        if (paso === 'acabado') h += `<div class="stickers">${Object.entries(LS.PEG_ACABADOS).map(([k, n]) => `<button class="${(P.acabado || 'normal') === k ? 'on' : ''}" data-a="draft" data-k="acabado" data-v="${k}"><img src="${LS.pegatinaURL2(Object.assign({}, P, { acabado: k }))}" alt=""><span class="small">${esc(n)}</span></button>`).join('')}</div>`;
+        if (paso === 'forma') h += `<div class="stickers">${Object.entries(LS.PEG3_FORMAS).map(([k, n]) => `<button class="${P.forma === k ? 'on' : ''}" data-a="draft" data-k="forma" data-v="${k}" title="${esc(n)}"><img src="${U({ forma: k })}" alt=""><span class="small">${esc(n)}</span></button>`).join('')}</div>`;
+        if (paso === 'color') h += `<label class="f">${P.forma === 'parche' ? 'Color del bordado' : P.forma === 'lacre' ? 'Color de la cera' : 'Color del dibujo'}</label><div class="colores grandes">${(P.forma === 'parche' ? ['#f3e3bf', '#f0d28a'].concat(LS.PEG3_TINTAS) : LS.PEG3_TINTAS).map(c => `<button class="${P.color === c ? 'on' : ''}" style="background:${c}" data-a="draft" data-k="color" data-v="${c}"></button>`).join('')}</div>
+          ${P.forma === 'troquel' && !comp || P.forma === 'lacre' ? '' : `<label class="f">Color del fondo</label><div class="colores grandes">${LS.PEG3_FONDOS.map(c => `<button class="${P.fondo === c ? 'on' : ''}" style="background:${c}" data-a="draft" data-k="fondo" data-v="${c}"></button>`).join('')}</div>`}`;
+        if (paso === 'acces') h += `<div class="stickers">${Object.entries(LS.PEG_ACCES).map(([k, v]) => { const b = v.bloqueo && LS.PEG_BLOQUEOS[v.bloqueo] && !LS.PEG_BLOQUEOS[v.bloqueo].ok(C) ? LS.PEG_BLOQUEOS[v.bloqueo] : null; return b
+          ? `<button class="bloq" data-a="pegBloq" data-t="${esc(b.txt)}" title="${esc(v.n)}"><img src="${U({ acces: k, palabra: '' })}" alt=""><span class="cand">${LS.icono('candado')}</span><span class="small">${esc(v.n)}</span></button>`
+          : `<button class="${(P.acces || 'nada') === k ? 'on' : ''}" data-a="draft" data-k="acces" data-v="${k}" title="${esc(v.n)}"><img src="${U({ acces: k, palabra: '' })}" alt="${esc(v.n)}"><span class="small">${esc(v.n)}</span></button>`; }).join('')}</div>`;
+        if (paso === 'palabra') { const W = LS.PEG3_PALABRAS; h += `<div class="chips"><button class="chip ${!P.palabra ? 'on' : ''}" data-a="draft" data-k="palabra" data-v="">Sin palabra</button>${(aT ? W.tania : W.papa).concat(W.todos).map(w => `<button class="chip ${P.palabra === w ? 'on' : ''}" data-a="draft" data-k="palabra" data-v="${esc(w)}">${esc(w)}</button>`).join('')}</div>
+          <label class="f">O escribe la tuya</label><input type="text" data-d="palabra" maxlength="20" value="${esc(D.palabra || '')}" placeholder="${aT ? '¡Tía bruja!' : '¡Papi rey!'}">`; }
+        if (paso === 'acabado') h += `<div class="stickers">${Object.entries(LS.PEG3_ACABADOS).map(([k, n]) => `<button class="${P.acabado === k ? 'on' : ''}" data-a="draft" data-k="acabado" data-v="${k}"><img src="${U({ acabado: k })}" alt=""><span class="small">${esc(n)}</span></button>`).join('')}</div>`;
         h += `</div></div>${pie()}`;
         break;
       }
@@ -2599,16 +2726,15 @@
           ${q != null ? `<p class="small muted" style="margin:8px 0 0">${q === 2 ? 'Esta semana puedes mandar 2 obras.' : 'Esta es tu última obra de la semana. ¡Que sea especial!'}</p>` : ''}`;
         break;
       }
-      case 'mensaje':
-        h += `<label class="f">Escribe a papá</label><textarea data-d="texto" maxlength="400" placeholder="Te quiero mucho...">${esc(D.texto || '')}</textarea>
-          <label class="f">Añade emojis</label><div class="emojis">${LS.EMOJIS_MENSAJE.map(e => `<button class="${(D.emojis || []).includes(e) ? 'on' : ''}" data-a="emoji" data-v="${e}">${e}</button>`).join('')}</div>`;
-        break;
-      case 'voz': {
-        const R = ui.rec;
-        h += `<div class="center stack"><div style="font-size:80px">${R && R.grabando ? '🔴' : '🎤'}</div>
-          ${R && R.grabando ? `<div class="big" id="recseg">${R.seg || 0}s</div><button class="btn red block" data-a="pararVoz">⏹ Parar</button>`
-            : `<button class="btn block" data-a="grabarVoz">● ${D.audio ? 'Grabar otra vez' : 'Grabar (máx. 30 s)'}</button>`}
-          ${D.audio ? `<audio controls src="${D.audio}" style="width:100%"></audio>` : ''}</div>`;
+      case 'mensaje': {
+        // v66 · carta con sellos de game-icons: Tierra Media si va a papá, mundo mágico si va a Tania
+        const aT = ui.para === 'tania' && ui.perfil !== 'lorena', tema = aT ? 'cursos' : 'anillo', pest = D.pest === tema ? tema : 'comun', sel = D.sellos || [];
+        h += `<label class="f">${aT ? 'Escribe a la tía Tania' : 'Escribe a papá'}</label><textarea data-d="texto" maxlength="400" placeholder="${aT ? 'Hoy me he acordado de ti…' : 'Te quiero mucho…'}">${esc(D.texto || '')}</textarea>
+          <label class="f">Elige hasta 3 sellos <span class="muted">· ${sel.length} de 3</span></label>
+          <div class="tabs2 sellotabs"><button class="${pest === 'comun' ? 'on' : ''}" data-a="draft" data-k="pest" data-v="comun">${LS.giSVG('hearts')} Sentimientos</button><button class="${pest === tema ? 'on' : ''}" data-a="draft" data-k="pest" data-v="${tema}">${LS.giSVG(aT ? 'owl' : 'oak-leaf')} ${aT ? 'Mundo mágico' : 'Tierra Media'}</button></div>
+          <div class="sellosel">${LS.SELLOS_CARTA[pest].map(k => `<button class="${sel.includes(k) ? 'on' : ''}" data-a="sello" data-v="${k}">${LS.giSVG(k)}<span>${esc(LS.GI[k].n)}</span></button>`).join('')}</div>
+          ${sel.length ? `<div class="small muted center" style="margin-top:8px">Elegidos: ${sel.map(k => esc(LS.GI[k].n.toLowerCase())).join(' · ')}</div>` : ''}
+          <label class="f">P. D. <span class="muted">(opcional)</span></label><input type="text" data-d="pd" maxlength="90" value="${esc(D.pd || '')}" placeholder="${aT ? 'La lechuza tiene hambre, dale una galleta.' : 'Guárdame un trozo de pan de viaje.'}">`;
         break;
       }
       case 'foto':
@@ -2622,10 +2748,10 @@
         break;
       case 'medalla': {
         const m = draftMed(D), paso = D.paso || 'forma';
-        const pasos = [['forma', '🛡️', 'Forma'], ['metal', '⚒️', 'Metal'], ['cinta', '🎗️', 'Cinta'], ['icono', '⭐', 'Símbolo'], ['cond', '⚔️', 'Cómo se gana']];
+        const pasos = [['forma', 'crossed-swords', 'Forma'], ['metal', 'anvil', 'Metal'], ['cinta', 'hearts', 'Cinta'], ['icono', 'sparkles', 'Símbolo'], ['cond', 'archery-target', 'Cómo se gana']];
         h += `<div class="taller"><div class="tprev med"><img id="prevTaller" src="${LS.medallaURL2(m)}" alt="Tu medalla"></div>
           <label class="f">Nombre grabado</label><input type="text" data-d="nombre" maxlength="28" value="${esc(D.nombre || '')}" placeholder="Orden del brócoli valiente">
-          <div class="tpasos">${pasos.map(([k, e, n]) => `<button class="${paso === k ? 'on' : ''}" data-a="draft" data-k="paso" data-v="${k}"><span>${e}</span>${n}</button>`).join('')}</div><div class="tpanel">`;
+          <div class="tpasos">${pasos.map(([k, e, n]) => `<button class="${paso === k ? 'on' : ''}" data-a="draft" data-k="paso" data-v="${k}"><span>${LS.GI[e] ? LS.giSVG(e) : e}</span>${n}</button>`).join('')}</div><div class="tpanel">`;
         if (paso === 'forma') h += `<div class="stickers">${Object.entries(LS.MED_FORMAS).map(([k, n]) => `<button class="${m.forma === k ? 'on' : ''}" data-a="draft" data-k="forma" data-v="${k}"><img src="${LS.medallaURL2(Object.assign({}, m, { forma: k }))}" alt=""><span class="small">${esc(n)}</span></button>`).join('')}</div>`;
         if (paso === 'metal') h += `<div class="stickers">${Object.entries(LS.MED_METALES).map(([k, v]) => `<button class="${m.metal === k ? 'on' : ''}" data-a="draft" data-k="metal" data-v="${k}"><img src="${LS.medallaURL2(Object.assign({}, m, { metal: k }))}" alt=""><span class="small">${esc(v.n)}</span></button>`).join('')}</div>`;
         if (paso === 'cinta') h += `<label class="f">Color de la cinta</label><div class="colores grandes">${LS.MED_CINTAS.map(c => `<button class="${m.cinta[0] === c ? 'on' : ''}" style="background:${LS.tonoCuaderno(c)}" data-a="draft" data-k="cinta1" data-v="${c}"></button>`).join('')}</div>
@@ -2634,7 +2760,7 @@
         if (paso === 'cond') {
           const cid = D.cond || 'regalo', cd = LS.COND_MEDALLA.find(x => x.id === cid);
           h += `<p class="small muted" style="margin-top:0">¿Se la das ya, o papá tiene que ganársela? Si tiene que ganarla, la verá en su vitrina con una barra y, cuando lo consiga, ¡ceremonia!</p>
-            <div class="conds"><button class="${cid === 'regalo' ? 'on' : ''}" data-a="draft" data-k="cond" data-v="regalo"><span>🎁</span>Se la doy ya</button>${LS.COND_MEDALLA.map(c => `<button class="${cid === c.id ? 'on' : ''}" data-a="draft" data-k="cond" data-v="${c.id}"><span>${c.e}</span>${esc(c.c)}</button>`).join('')}</div>
+            <div class="conds"><button class="${cid === 'regalo' ? 'on' : ''}" data-a="draft" data-k="cond" data-v="regalo"><span>${LS.giSVG('present')}</span>Se la doy ya</button>${LS.COND_MEDALLA.map(c => `<button class="${cid === c.id ? 'on' : ''}" data-a="draft" data-k="cond" data-v="${c.id}"><span>${c.gi ? LS.giSVG(c.gi) : c.e}</span>${esc(c.c)}</button>`).join('')}</div>
             ${cd ? `<label class="f">¿Cuántos?</label><div class="seg">${cd.ops.map(n => `<button class="${Number(D.condN || cd.ops[1] || cd.ops[0]) === n ? 'on' : ''}" data-a="draft" data-k="condN" data-v="${n}">${n}</button>`).join('')}</div><p class="small"><b>Papá tendrá que:</b> ${esc(cd.t(Number(D.condN || cd.ops[1] || cd.ops[0])).toLowerCase())}, a partir de hoy.</p>` : ''}`;
         }
         h += `</div></div><label class="f">¿Por qué se la das? (opcional)</label><input type="text" data-d="motivo" maxlength="120" value="${esc(D.motivo || '')}" placeholder="Por ser el más valiente comiendo verdura">`;
@@ -2642,7 +2768,7 @@
       }
       case 'reto': {
         if (!D.clase) {
-          h += `<p class="small muted" style="margin-top:0">¿Qué clase de reto le mandas a papá?</p><div class="clases">${Object.entries(LS.CLASES_RETO).map(([k, c]) => `<button data-a="draft" data-k="clase" data-v="${k}"><span class="ce">${c.e}</span><b>${esc(c.n)}</b><small>${esc(c.d)}</small></button>`).join('')}</div>`;
+          h += `<p class="small muted" style="margin-top:0">¿Qué clase de reto le mandas a papá?</p><div class="clases">${Object.entries(LS.CLASES_RETO).map(([k, c]) => `<button data-a="draft" data-k="clase" data-v="${k}"><span class="ce">${c.gi ? LS.giSVG(c.gi) : c.e}</span><b>${esc(c.n)}</b><small>${esc(c.d)}</small></button>`).join('')}</div>`;
           break;
         }
         const R = draftReto(D), ideas = LS.IDEAS_RETO.map((x, i) => [x, i]).filter(([x]) => x.clase === D.clase);
@@ -2650,13 +2776,13 @@
           <label class="f">Ideas (toca una)</label><div class="ideas">${ideas.map(([x, i]) => `<button class="${D.idea == i ? 'on' : ''}" data-a="retoIdea" data-i="${i}">${LS.icono(x.i)}<span>${esc(x.t)}</span></button>`).join('')}</div>`;
         if (D.clase === 'medible') {
           const cd = LS.COND_MEDALLA.find(x => x.id === (D.cond || LS.COND_MEDALLA[0].id));
-          h += `<label class="f">¿Qué tiene que conseguir?</label><div class="conds">${LS.COND_MEDALLA.map(c => `<button class="${cd.id === c.id ? 'on' : ''}" data-a="draft" data-k="cond" data-v="${c.id}"><span>${c.e}</span>${esc(c.c)}</button>`).join('')}</div>
+          h += `<label class="f">¿Qué tiene que conseguir?</label><div class="conds">${LS.COND_MEDALLA.map(c => `<button class="${cd.id === c.id ? 'on' : ''}" data-a="draft" data-k="cond" data-v="${c.id}"><span>${c.gi ? LS.giSVG(c.gi) : c.e}</span>${esc(c.c)}</button>`).join('')}</div>
             <label class="f">¿Cuántos?</label><div class="seg">${cd.ops.map(n => `<button class="${Number(D.condN || cd.ops[0]) === n ? 'on' : ''}" data-a="draft" data-k="condN" data-v="${n}">${n}</button>`).join('')}</div>`;
         }
         h += `<label class="f">El reto${D.clase === 'medible' ? ' (si no lo escribes, se pone solo)' : ''}</label><input type="text" data-d="titulo" maxlength="60" value="${esc(D.titulo || '')}" placeholder="${D.clase === 'familia' ? 'Paseo al parque los cuatro' : D.clase === 'loco' ? 'Día pirata' : 'Camina 5 km'}">
           <label class="f">Explícalo (opcional)</label><textarea data-d="desc" maxlength="300" placeholder="Cuéntale a papá cómo es el reto">${esc(D.desc || '')}</textarea>
           <label class="f">Símbolo</label><div class="iconos-med">${LS.ICONOS_RETO.map(k => `<button class="${R.icono === k ? 'on' : ''}" data-a="draft" data-k="icono" data-v="${k}">${LS.icono(k)}</button>`).join('')}</div>
-          <label class="f">¿Cómo de difícil?</label><div class="seg dificultad">${[[1, 'Fácil'], [2, 'Medio'], [3, 'Épico']].map(([n, t]) => `<button class="${R.dif === n ? 'on' : ''}" data-a="draft" data-k="dif" data-v="${n}">${'⚔️'.repeat(n)} ${t} · +${XP_RETO[n]}</button>`).join('')}</div>
+          <label class="f">¿Cómo de difícil?</label><div class="seg dificultad">${[[1, 'Fácil'], [2, 'Medio'], [3, 'Épico']].map(([n, t]) => `<button class="${R.dif === n ? 'on' : ''}" data-a="draft" data-k="dif" data-v="${n}">${LS.giSVG('crossed-swords').repeat(n)} ${t} · +${XP_RETO[n]}</button>`).join('')}</div>
           <label class="f">¿Cuánto tiempo tiene?</label><div class="seg">${[1, 3, 7, 14].map(n => `<button class="${R.dias === n ? 'on' : ''}" data-a="draft" data-k="dias" data-v="${n}">${n} ${n === 1 ? 'día' : 'días'}</button>`).join('')}</div>
           <label class="f">Premio si lo cumple (opcional)</label><div class="chips">${[''].concat(LS.PREMIOS_RETO).map(p => `<button class="chip ${(D.premio || '') === p ? 'on' : ''}" data-a="draft" data-k="premio" data-v="${esc(p)}">${p ? esc(p) : 'Sin premio'}</button>`).join('')}</div>`;
         break;
@@ -2665,7 +2791,8 @@
         const hitos = D.hitos || [{ nombre: '', texto: '' }];
         const largo = Number(D.largo || 50);
         h += `<label class="f">¿A dónde va papá?</label><input type="text" data-d="nombre" maxlength="50" value="${esc(D.nombre || '')}" placeholder="El castillo de las galletas">
-          <label class="f">Dibujo de la ruta</label><div class="emojis">${LS.EMOJIS_RUTA.map(e => `<button class="${(D.emoji || '🏰') === e ? 'on' : ''}" data-a="draft" data-k="emoji" data-v="${e}">${e}</button>`).join('')}</div>
+          <label class="f">Dibujo de la ruta</label><div class="iconos-med rutagi">${LS.GI_RUTA.map(k => `<button class="${(D.icono || 'castle') === k ? 'on' : ''}" data-a="draft" data-k="icono" data-v="${k}" title="${esc(LS.GI[k].n)}">${LS.giSVG(k)}</button>`).join('')}</div>
+          <label class="f">Así la verá papá</label><div class="rutaprev">${rutaPrevSVG(D.icono || 'castle', D.nombre || 'Tu destino', (D.hitos || []).length)}</div>
           <label class="f">¿Cómo de larga?</label><div class="seg">${[[20, 'Cortita · 20 km'], [50, 'Media · 50 km'], [100, 'Larga · 100 km'], [200, 'Enorme · 200 km']].map(([v, n]) => `<button class="${largo === v ? 'on' : ''}" data-a="draft" data-k="largo" data-v="${v}">${n}</button>`).join('')}</div>
           <label class="f">¿Cómo empieza la historia?</label><textarea data-d="intro" maxlength="300" placeholder="Papá sale de casa con una mochila llena de...">${esc(D.intro || '')}</textarea>
           <hr><b>Paradas del camino</b><p class="small muted">La última parada es el destino. Se reparten solas a lo largo de la ruta.</p>
@@ -2687,23 +2814,22 @@
     const m = String(u).match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/);
     return m ? m[1] : '';
   }
-  function draftPeg(D) { return { v: 2, dibujo: D.dibujo || 'estrella', forma: D.forma || 'circulo', fondo: D.fondo || '', acces: D.acces || 'nada', palabra: D.palabra || '', acabado: D.acabado || 'normal' }; }
+  function draftPeg(D) { const aT = ui.para === 'tania' && ui.perfil !== 'lorena', dib = D.dibujo || (aT ? 'owl' : 'oak-leaf'), comp = !LS.GI[dib]; return { v: 3, dibujo: dib, forma: D.forma || 'troquel', color: D.color || '', fondo: D.fondo || '', acces: comp ? (D.acces || 'nada') : 'nada', palabra: D.palabra || '', acabado: D.acabado || 'papel' }; }
   function draftMed(D) {
     const cd = LS.COND_MEDALLA.find(x => x.id === D.cond);
-    return { v: 2, forma: D.forma || 'redonda', metal: D.metal || 'oro', cinta: [D.cinta1 || LS.MED_CINTAS[0], D.cinta2 || LS.MED_CINTAS[8]], icono: D.icono || 'estrella', nombre: D.nombre || '',
+    return { v: 2, forma: D.forma || 'redonda', metal: D.metal || 'oro', cinta: [D.cinta1 || LS.MED_CINTAS[0], D.cinta2 || LS.MED_CINTAS[8]], icono: D.icono || 'star-medal', nombre: D.nombre || '',
       cond: cd ? { id: cd.id, n: Number(D.condN || cd.ops[1] || cd.ops[0]) } : null, desde: cd ? hoy() : undefined };
   }
   function previewTaller() {
     const img = document.getElementById('prevTaller'); if (!img) return;
-    img.src = ui.crear === 'pegatina' ? LS.pegatinaURL2(draftPeg(ui.draft)) : LS.medallaURL2(draftMed(ui.draft));
+    img.src = ui.crear === 'pegatina' ? LS.pegatinaURL3(draftPeg(ui.draft)) : LS.medallaURL2(draftMed(ui.draft));
   }
   function puedeEnviar() {
     const D = ui.draft;
     switch (ui.crear) {
       case 'pegatina': return true;
       case 'dibujo': return LS.arte.tieneAlgo() && quedanDibujos() !== 0;
-      case 'mensaje': return !!((D.texto || '').trim() || (D.emojis || []).length);
-      case 'voz': return !!D.audio;
+      case 'mensaje': return !!((D.texto || '').trim() || (D.sellos || []).length);
       case 'foto': return !!D.img;
       case 'cancion': return !!ytId(D.url);
       case 'medalla': return !!(D.nombre || '').trim();
@@ -2749,7 +2875,8 @@
     let h = '';
     if (M.m === 'abrir' || M.m === 'ver') {
       const it = S.items.find(i => i.id === M.id); if (!it) return '';
-      h = contenido(it, true) + `<button class="btn ghost block" style="margin-top:14px" data-a="cerrarModal">Cerrar</button>`;
+      if (M.m === 'abrir' && it.tipo === 'mensaje' && (it.data || {}).v === 2 && !M.leida) h = cartaCerradaHTML(it, calc());
+      else h = contenido(it, true) + `<button class="btn ghost block" style="margin-top:14px" data-a="cerrarModal">Cerrar</button>`;
     } else if (M.m === 'ej') {
       const ej = LS.EJERCICIOS[M.id];
       h = `<div class="player">${LS.figuraSVG(M.id, { cls: 'big' })}</div><h2>${esc(ej.nombre)}</h2>
@@ -2823,6 +2950,16 @@
         <button class="btn block" style="margin-top:14px" data-a="empezarSesion" data-s="${s.id}">▶ Empezar sesión</button>
         <button class="btn ghost sm" style="margin-top:8px" data-a="marcarSesion" data-s="${s.id}">✔ La hice sin la app</button>
         <button class="btn ghost block" style="margin-top:8px" data-a="cerrarModal">Cerrar</button>`;
+    } else if (M.m === 'jefeNuevo') {
+      const J = calc().G.jefe, TJ = LS.TIPOS_JEFE[J.tipo], hasta = `${DIAS[parse(J.hasta).getDay()]} ${parse(J.hasta).getDate()} de ${MESES[parse(J.hasta).getMonth()]}`;
+      const A0 = M.antes, TA = A0 && LS.TIPOS_JEFE[A0.tipo];
+      h = `<div class="reveal stack jefe-modal jefe-${J.tipo}">${A0 ? `<div class="small jefe-antes">${A0.ok ? `${TA.e} ${TA.gana} <b>${esc(A0.n)}</b> ya es historia. +100 XP` : `${TA.e} ${esc(A0.n)}: ${esc(TA.pierde)}`}</div>` : ''}
+        <div class="muted small">${M.primero ? '⚔️ Los jefes ahora van con la historia: cada uno dura 7 días desde que aparece' : '⚠️ Algo se acerca por el camino'}</div>
+        <div class="jefe-modal-img">${J.img ? `<img class="jefelamina grande" src="${J.img}" alt="">` : J.arte ? `<img src="${LS.piezaURL(J.arte)}" alt="">` : `<span>${J.e}</span>`}</div>
+        <h2 style="justify-content:center">${esc(J.n)}</h2><div class="center"><span class="tag tipojefe">${TJ.e} ${TJ.n}</span></div>
+        ${J.x ? `<p class="jefe-lore">${esc(J.x)}</p>` : ''}
+        <p class="small">${J.vencido ? `Con lo que ya has caminado estos días, <b>${TJ.gana.toLowerCase()}</b> +100 XP.` : `${esc(TJ.regla)} Tienes hasta el <b>${hasta}</b>: te faltan ${faltaJefe(J)}.`}</p>
+        <button class="btn block" data-a="cerrarModal">${J.vencido ? '¡Seguimos camino!' : { vencer: '¡A por él!', huir: '¡A correr!', resistir: 'Aguantaré' }[J.tipo]}</button></div>`;
     } else if (M.m === 'hito') {
       const Rh = rutasDisponibles().find(x => x.id === M.rid), Ph = Rh ? LS.paradaInfo(Rh, M.i) : null;
       h = `<div class="reveal stack">${Rh ? `<div class="escenawrap">${LS.escenaSVG(Rh, M.i, { avatar: S.config.avatar || '🥾' })}</div><div class="tag" style="align-self:center">${Ph.icono} ${esc(Ph.B.n)}</div>` : `<div class="e">${esc(M.emoji || '📍')}</div>`}<div class="muted small">¡Has llegado a la parada ${M.n}!</div><h2>${esc(M.nombre)}</h2><p style="font-size:18px">${esc(M.texto)}</p><button class="btn block" data-a="cerrarModal">¡A seguir caminando!</button></div>`;
@@ -2935,7 +3072,8 @@
     const mtm = document.querySelector('.mapatm');
     if (mtm && !mtm.dataset.ok) { mtm.dataset.ok = 1; const k = (mtm.querySelector('svg').getBoundingClientRect().width || 1000) / 1000; mtm.scrollLeft = Number(mtm.dataset.x) * k - mtm.clientWidth / 2; mtm.scrollTop = Number(mtm.dataset.y) * k - mtm.clientHeight / 2; }
     if (ui.crear === 'dibujo') { const pl = document.getElementById('artePlace'); if (pl) { const C = calc(); LS.arte.montar(pl, { bloqueado: k => { const b = LS.PEG_BLOQUEOS[k]; return !!(b && !b.ok(C)); }, onCambio: actualizarBotonEnviar }); } }
-    if (LS.atlasAnimar) setTimeout(LS.atlasAnimar, 40);
+    // v72 · el papel del pergamino y el trazo se ponen a la vez que se dibuja el mapa (antes, 40 ms después: se veía un parpadeo)
+    if (LS.atlasAnimar) try { LS.atlasAnimar(); } catch (e) { console.error(e); }
     comprobarHito();
   }
   function renderSeguro() {
@@ -2951,6 +3089,18 @@
     if (S.cargado === false) return; // con Firebase, esperar a tener todos los datos
     const C = calc();
     if (!C.empezado && C.totalKm === 0) return;
+    // v64 · se guarda la ventana del jefe nuevo (y el resultado del anterior) y se presenta
+    const JN = C.G.jefe;
+    if (JN.nuevo && ui._jefeGuard !== JN.desde + JN.n) {
+      ui._jefeGuard = JN.desde + JN.n;
+      const old = S.config.jefeVentana, nv = { desde: JN.v.desde, hasta: JN.v.hasta, rid: JN.v.rid, k: JN.v.k, j: JN.v.j };
+      const patch = { jefeVentana: nv };
+      if (!S.config.jefeDesde) patch.jefeDesde = nv.desde;
+      let antes = null;
+      if (old && old.j && old.desde !== nv.desde) { const od = jefeDatos(old, hoy()); antes = { n: old.j.n, tipo: old.j.tipo || 'vencer', ok: od.vencido }; patch.jefesHist = { [old.desde]: antes }; }
+      store.setConfig(patch);
+      if (C.empezado) { ui.modal = { m: 'jefeNuevo', antes, primero: !old }; setTimeout(render, 50); return; }
+    }
     const vistos = S.config.vistos || {};
     const v = vistos[C.ruta.id];
     if (v == null) { guardarVistos(C.ruta.id, C.idx); guardarAvisos(C, true); return; }
@@ -3066,7 +3216,7 @@
     async cronicaLeida(d) { const p = {}; p[d.id] = hoy(); ui.alforjaExtra = false; await store.setConfig({ cronica: p }); confeti(['📜', '✒️']); toast('Nota leída: +3 XP de Viaje'); },
     alforjaExtra() { ui.alforjaExtra = true; render(); },
     verRecetas(d) { ui.tab = 'cocina'; ui.coc = 'recetas'; ui.busca = d.q; ui.receta = null; ui.modal = null; ui.viajeVista = null; window.scrollTo(0, 0); render(); },
-    atlasReg(d) { const r = calc().ruta; ui.atlasSel = Object.assign({}, ui.atlasSel, { [r.id]: d.v === 'mundo' ? 'mundo' : +d.v }); render(); },
+    atlasReg(d, el) { const at = el && el.closest('.atlas'), rid = (at && at.dataset.ruta) || calc().ruta.id; ui.atlasSel = Object.assign({}, ui.atlasSel, { [rid]: d.v === 'mundo' ? 'mundo' : +d.v }); render(); },
     atlasPaseo() { ui.atlasPaseo = kmDia(S.dias[hoy()]); render(); ui.atlasPaseo = null; },
     leerVoz(d) {
       if (ui.vozId === d.id) { LS.voz.parar(); ui.vozId = null; render(); return; }
@@ -3454,9 +3604,20 @@
     bcustomVaciar() { store.setConfig({ batchCustom: { elab: [] } }); },
     async bcustomUsar() { const dom = LS.domingoBatch(hoy()); const p = {}; p[dom] = { plan: 'custom', hecho: false }; await store.setConfig({ batch: p }); ui.bcrear = false; window.scrollTo(0, 0); toast('🧩 Tu batch es el plan de este domingo'); render(); },
     abrir(d) {
+      const it = S.items.find(i => i.id === d.id), carta = it && it.tipo === 'mensaje' && (it.data || {}).v === 2;
       ui.modal = { m: 'abrir', id: d.id };
-      store.updateItem(d.id, { abierto: true, abiertoEn: Date.now() });
-      confeti(['🎁', '💜', '⭐', '✨']); vibrar(60); render();
+      // la carta guarda dónde estaba el caminante cuando le llegó
+      const C = calc(), patch = { abierto: true, abiertoEn: Date.now() };
+      if (carta && C.empezado) patch.llego = { l: C.ruta.hitos[C.idx].nombre, km: Math.round(C.prog * 10) / 10 };
+      store.updateItem(d.id, patch);
+      if (!carta) confeti(['🎁', '💜', '⭐', '✨']);
+      vibrar(60); render();
+    },
+    abrirCarta() {
+      if (!ui.modal) return;
+      ui.modal = Object.assign({}, ui.modal, { leida: true });
+      try { if (LS.sonido && LS.sonido.activo()) LS.sonido[cartaTema(S.items.find(i => i.id === ui.modal.id) || {}) === 'hp' ? 'papel' : 'lacre'](); } catch (e) {}
+      vibrar(40); render();
     },
     ver(d) { ui.modal = { m: 'ver', id: d.id }; render(); },
     async aceptarReto(d) { await store.updateItem(d.id, { aceptado: hoy() }); toast('¡Reto aceptado! Aparece en tu pantalla de Hoy'); ui.modal = null; render(); },
@@ -3497,31 +3658,33 @@
     },
     sinDibujos() { toast('🎨 Ya has mandado tus 2 obras de esta semana. ¡El lunes puedes hacer más!'); },
     crear(d) { if (d.t === 'dibujo') { if (quedanDibujos() === 0) return A.sinDibujos(); LS.arte.reset(); } ui.crear = d.t; ui.draft = d.t === 'ruta' ? { hitos: [{ nombre: '', texto: '' }, { nombre: '', texto: '' }], largo: 50, emoji: '🏰' } : {}; window.scrollTo(0, 0); render(); },
-    cerrarCrear() { pararVoz(true); ui.crear = null; ui.draft = {}; render(); },
+    cerrarCrear() { ui.crear = null; ui.draft = {}; render(); },
     draft(d) { ui.draft[d.k] = d.v; render(); },
     pegBloq(d) { toast('🔒 Se desbloquea ' + d.t); },
     pegAzar() {
-      const C = calc(), libre = (o, k) => { const b = LS.PEG_BLOQUEOS[o[k].bloqueo]; return !b || b.ok(C); }, r = a => a[Math.floor(Math.random() * a.length)];
-      const D = ui.draft;
-      D.dibujo = r(Object.keys(LS.PEG_DIBUJOS).filter(k => libre(LS.PEG_DIBUJOS, k))); D.cat = LS.PEG_DIBUJOS[D.dibujo].cat;
-      D.forma = r(Object.keys(LS.PEG_FORMAS)); D.fondo = r(LS.PEG_FONDOS);
-      D.acces = Math.random() < .6 ? r(Object.keys(LS.PEG_ACCES).filter(k => libre(LS.PEG_ACCES, k))) : 'nada';
-      D.palabra = Math.random() < .5 ? r(LS.PEG_PALABRAS.filter(Boolean)) : ''; D.acabado = r(Object.keys(LS.PEG_ACABADOS));
+      const C = calc(), r = a => a[Math.floor(Math.random() * a.length)], D = ui.draft, aT = ui.para === 'tania' && ui.perfil !== 'lorena';
+      const libre = k => { const b = LS.PEG_BLOQUEOS[LS.PEG3_BLOQUEO[k]]; return !b || b.ok(C); };
+      D.cat = r(aT ? ['magia', 'magia', 'bosque', 'corazon'] : ['comarca', 'comarca', 'bosque', 'corazon', 'fuerza']);
+      D.dibujo = r(LS.PEG3_GRUPOS[D.cat].filter(libre)); D.forma = r(Object.keys(LS.PEG3_FORMAS));
+      D.color = r(LS.PEG3_TINTAS); D.fondo = D.forma === 'parche' ? r(['#3e6b3a', '#2f5577', '#3a2c4f', '#6a2016']) : r(LS.PEG3_FONDOS.slice(0, 9));
+      if (D.forma === 'parche') D.color = r(['#f3e3bf', '#f0d28a']);
+      D.acces = 'nada'; D.palabra = Math.random() < .5 ? r((aT ? LS.PEG3_PALABRAS.tania : LS.PEG3_PALABRAS.papa).concat(LS.PEG3_PALABRAS.todos)) : '';
+      D.acabado = r(['papel', 'papel', 'oro', 'mithril', 'tinta']);
       vibrar(20); render();
     },
+    pegDibujo(d) { const D = ui.draft; D.dibujo = d.v; if (LS.GI[d.v]) D.acces = 'nada'; render(); },
+
+    sello(d) { const e = ui.draft.sellos || []; if (!e.includes(d.v) && e.length >= 3) { toast('Caben 3 sellos por carta'); return; } ui.draft.sellos = e.includes(d.v) ? e.filter(x => x !== d.v) : e.concat(d.v); render(); },
     emoji(d) { const e = ui.draft.emojis || []; ui.draft.emojis = e.includes(d.v) ? e.filter(x => x !== d.v) : e.concat(d.v); render(); },
     anadirParada() { ui.draft.hitos = (ui.draft.hitos || []).concat({ nombre: '', texto: '' }); render(); },
     quitarParada(d) { ui.draft.hitos.splice(Number(d.i), 1); render(); },
-    grabarVoz() { grabarVoz(); },
-    pararVoz() { pararVoz(); },
     async enviar() {
       if (!puedeEnviar()) return;
       const t = ui.crear, D = ui.draft;
       let data = {};
       if (t === 'pegatina') data = Object.assign(draftPeg(D), { texto: D.texto || '' });
       if (t === 'dibujo') { data = { img: await LS.arte.exportar(), titulo: (D.titulo || '').trim(), modo: LS.arte.modo() }; }
-      if (t === 'mensaje') data = { texto: D.texto || '', emojis: D.emojis || [] };
-      if (t === 'voz') data = { audio: D.audio };
+      if (t === 'mensaje') data = { v: 2, texto: (D.texto || '').trim(), sellos: D.sellos || [], pd: (D.pd || '').trim(), para: ui.para === 'tania' && ui.perfil !== 'lorena' ? 'tania' : 'papa' };
       if (t === 'foto') data = { img: D.img, texto: D.texto || '' };
       if (t === 'cancion') data = { url: D.url, videoId: ytId(D.url), texto: D.texto || '' };
       if (t === 'medalla') { const m = draftMed(D); data = Object.assign(m, { nombre: (D.nombre || '').trim(), motivo: D.motivo || '', cond: m.cond }); }
@@ -3529,7 +3692,7 @@
       if (t === 'ruta') {
         const hs = (D.hitos || []).filter(x => (x.nombre || '').trim());
         const largo = Number(D.largo || 50);
-        data = { nombre: D.nombre, emoji: D.emoji || '🏰', intro: D.intro || '', hitos: hs.map((x, i) => ({ nombre: x.nombre, texto: x.texto || '', km: Math.round(largo * (i + 1) / hs.length * 10) / 10 })) };
+        data = { nombre: D.nombre, icono: D.icono || 'castle', emoji: LS.GI_RUTA_EMOJI[D.icono || 'castle'] || '🏰', intro: D.intro || '', hitos: hs.map((x, i) => ({ nombre: x.nombre, texto: x.texto || '', km: Math.round(largo * (i + 1) / hs.length * 10) / 10 })) };
       }
       data = JSON.parse(JSON.stringify(data)); // Firestore no admite campos undefined
       // a la tía Tania le llega directo, sin pasar por Lorena
@@ -3601,32 +3764,6 @@
 
   function actualizarBotonEnviar() {
     const b = document.querySelector('[data-a="enviar"]'); if (b) b.disabled = !puedeEnviar();
-  }
-
-  /* ---------- nota de voz ---------- */
-  async function grabarVoz() {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const opts = {}; try { if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) opts.mimeType = 'audio/webm;codecs=opus'; opts.audioBitsPerSecond = 24000; } catch (e) { }
-      const rec = new MediaRecorder(stream, opts);
-      const chunks = [];
-      rec.ondataavailable = e => chunks.push(e.data);
-      rec.onstop = () => {
-        stream.getTracks().forEach(t => t.stop());
-        if (ui.rec && ui.rec.cancelado) { ui.rec = null; return; }
-        const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
-        const fr = new FileReader(); fr.onload = () => { ui.draft.audio = fr.result; ui.rec = null; render(); }; fr.readAsDataURL(blob);
-      };
-      ui.rec = { rec, grabando: true, seg: 0 };
-      ui.rec.int = setInterval(() => { if (!ui.rec) return; ui.rec.seg++; const el = document.getElementById('recseg'); if (el) el.textContent = ui.rec.seg + 's'; if (ui.rec.seg >= 30) pararVoz(); }, 1000);
-      rec.start(); render();
-    } catch (e) { toast('No se puede usar el micrófono aquí 🎤'); }
-  }
-  function pararVoz(cancelar) {
-    const R = ui.rec; if (!R) return;
-    clearInterval(R.int); R.grabando = false; if (cancelar) R.cancelado = true;
-    try { R.rec.stop(); } catch (e) { }
-    if (!cancelar) render();
   }
 
   /* ---------- foto ---------- */

@@ -284,6 +284,107 @@ Pensada para protrusión lumbar, menisco degenerativo en la rodilla derecha y so
 - **En cada receta, «🛡️ Lo que te da este plato»:** qué franjas del escudo llena, las barras de nutrientes y los ingredientes con enlace a su ficha.
 - Las pipas y semillas cuentan como frutos secos.
 
+## Novedades v72
+
+- **El mapa de la región ya no parpadea en el móvil.**
+  - Fuera la inclinación con el giroscopio, que recalculaba la perspectiva del mapa sin parar.
+  - El papel del pergamino (pliegues, brillo y vela) se pone a la vez que se dibuja el mapa, no un instante después.
+  - El trazo del camino se anima una sola vez; en los refrescos siguientes aparece ya dibujado.
+  - La vela de noche ya no titila.
+  - Con dos mapas en la misma pantalla (la vista de las niñas), la animación de «pasar hoja» ya no salta en cada refresco.
+
+## Novedades v71
+
+- **Creador renovado, con iconos grabados.**
+  - **Pantalla «Crear»:** tarjetas de pergamino con borde cosido. «Mensaje» pasa a llamarse «Carta», va la primera y a todo el ancho, y cada tarjeta dice qué tiene de especial.
+  - **Forja de medallas:** 24 símbolos nuevos grabados en el metal (bota, huella, yunque, fuerza, caldero, hoja, manzana, zanahoria, pez, llama, corona, laureles, espadas, sol, luna, mapa, brújula, libro, destellos, montañas, dragón y lechuza). Los pasos y «Cómo se gana» llevan iconos.
+  - **Retos:** iconos para los tres tipos (cinta métrica, gorro de bufón y casa), 24 símbolos nuevos y, en la tarjeta del reto, el símbolo en un lacre.
+  - **Rutas:** el dibujo se elige entre 16 iconos (castillo, Rivendel, puerta redonda, casa seta, faro, isla, barco…), con la vista previa «Así la verá papá».
+- Las medallas, retos y rutas ya enviados se siguen viendo como antes.
+
+## Novedades v70
+
+- **Cartas en lugar de mensajes.**
+  - **A papá:** llega una carta de la Comarca, doblada y con lacre, que se abre rompiéndolo. Dentro: «Querido papá:», la firma de la niña con su nombre en runas, y sellos dibujados en tinta en el margen.
+  - **A Tania:** llega un sobre de lechuza con la dirección en tinta verde y una carta con sellos de correos.
+  - **En las dos:** P. D. opcional, y cada carta recuerda dónde estaba el caminante cuando le llegó.
+- **Sellos en lugar de emojis.** 48 iconos de game-icons.net: 16 de sentimientos, 16 de la Tierra Media y 16 del mundo mágico. Se eligen hasta 3 por carta.
+- **Pegatinas nuevas (v3).**
+  - **Dibujos:** iconos grandes en cinco colecciones (Comarca y camino, Mundo mágico, Bestiario del bosque, Sentimientos, Fuerza y despensa), más los retratos de la Compañía.
+  - **Formas:** troquelada, redonda, lacre, sello de correos, parche bordado, escudo y medallón con cinta.
+  - **Acabados:** papel, oro, mithril y tinta de sello.
+  - **Palabras:** distintas según la pegatina vaya a papá o a Tania.
+- **Fuera las notas de voz.** Ya no se pueden grabar; las que ya se enviaron se siguen escuchando.
+- **Créditos en Ajustes.** Iconos de game-icons.net (CC BY 3.0).
+- Las cartas y pegatinas antiguas se siguen viendo como antes.
+
+## Novedades v69
+
+- **Bestiario del Anillo completo.** Los 22 jefes de papá ya tienen lámina. Las nuevas son las luces de las Ciénagas, el olifante, el jinete de Minas Morgul, Ella-Laraña, el Ojo que todo lo ve y los orcos de la llanura. Entre papá y Tania suman 40 láminas.
+
+## Novedades v68
+
+- **Seis láminas más para el Anillo.** El Guardián del Agua, el troll de las cavernas, el Balrog, los orcos que os persiguen, la sombra alada y la criatura. Ya tienen lámina 16 de los 22 jefes de papá.
+
+## Novedades v67
+
+- **Bestiario de Tania completo.** Sus 18 jefes ya tienen lámina. Las nuevas son el cementerio, la sapo rosa, los encapuchados del Ministerio, los inferi, la serpiente del Valle, el dragón de Gringotts, la batalla del castillo y la serpiente final.
+
+## Novedades v66
+
+- **Láminas para los jefes de Tania.** Los diez primeros tienen ilustración: la pandilla del primo, el trol de las mazmorras, el perro de tres cabezas, el Sauce Boxeador, las arañas del bosque, el basilisco, los dementores, el hombre lobo, el dragón de la primera prueba y los grindylows.
+- En el aviso de aparición, las láminas apaisadas se ven enteras.
+- La frase de la historia del jefe ya se lee sobre el tema oscuro de Tania.
+
+## Novedades v65
+
+- **Láminas del bestiario.** Los diez primeros jefes del Anillo tienen ilustración pintada, en tinta y acuarela sobre pergamino: el Jinete Negro, el Viejo Hombre-Sauce, los tumulares, los mosquitos de Moscagua, los Nueve, los Trolls de piedra, el Vado, los crebain, los huargos y el Caradhras.
+- Salen en la tarjeta del jefe, en el aviso de su aparición y en el resumen de la semana. Están en `img/jefes/`.
+- Si el jefe ya está superado, la lámina se apaga a sepia.
+
+## Novedades v64
+
+- **Jefes del camino.** Cada jefe dura 7 días desde que aparece, no de lunes a domingo, así que siempre hay tiempo de vencerlo. Cuando no abres la app, no corre el reloj de ninguno.
+- **Salen en su tramo de la historia.** Por ejemplo, los Jinetes Negros en la Comarca, los Trolls de piedra camino de Rivendel o el Balrog en Moria. Tania tiene los suyos por cursos: el trol, el basilisco, los dementores, el dragón de la prueba…
+- **Tres tipos, según la historia:**
+  - ⚔️ **Derrótalo:** km, Forja y comida le quitan vida.
+  - 🏃 **Escapa:** en la historia no se le vence ahí; solo cuentan los km.
+  - 🛡️ **Aguanta:** cuentan los días que llegas a tu meta.
+- **Aviso al aparecer.** Una ventana presenta a cada jefe nuevo y cuenta cómo acabó el anterior.
+- **El jefe que había al actualizar** conserva el daño de esta semana y tiene al menos 5 días por delante.
+- Las niñas ven en su resumen si papá lucha, huye o aguanta.
+
+## Novedades v63
+
+- **Las niñas (y mamá) ven los mapas nuevos.** En la pestaña «Papá», el mapa antiguo se cambia por la viñeta pintada de la parada y el atlas de Tobías, con su ritual del lacre.
+- **Debajo, «¿Por dónde va la tía Tania?».** Su viñeta y el atlas de Aurelia. De la libreta de Tania solo se enseña por dónde va: ni comidas, ni ejercicios, ni diario.
+- Tocar una región de un atlas ya no cambia la del otro.
+
+## Novedades v62
+
+- **Las 16 primeras paradas de Tania, todas pintadas.** Se suman La visita de Dobby (la tarta flotando sobre la cena) y El club de duelo (la serpiente de humo sobre la tarima).
+
+## Novedades v61
+
+- **Más viñetas pintadas.** Tania: la Madriguera, el Sauce Boxeador, el baño de Myrtle, el diario de Tom Ryddle, la Cámara de los Secretos y Tía Marge infla. Papá: Bree y el Poney Pisador, y los Pantanos de Moscagua. Las ocho primeras paradas del Anillo ya están completas.
+
+## Novedades v60
+
+- **Viñetas pintadas en el viaje del Anillo.** Diez paradas de papá ya tienen pintura propia: Bolsón Cerrado, el Bosque de la Comarca, la granja de Maggot, los Gamos y la balsa, el Bosque Viejo, las Quebradas de los Túmulos, Rivendel, el paso del Caradhras, las Minas de Moria e Ithilien. Salen en la parada de hoy, en la llegada, en el álbum de cromos y en el Libro. Están en `img/anillo/`.
+
+## Novedades v59 · Ocho viñetas pintadas para Tania
+
+- Cuatro pinturas más: el Sombrero Seleccionador, la primera clase de vuelo, el espejo de Oesed y la piedra filosofal. Ya están pintadas las 8 primeras paradas del primer curso.
+- Sobre las viñetas pintadas, el rótulo «Estás en» es más pequeño y translúcido, para tapar menos la pintura.
+- **Firebase:** sin cambios.
+
+## Novedades v58 · Viñetas pintadas (prueba)
+
+- Las cuatro primeras paradas de Tania (Privet Drive, la cabaña en la roca, el Callejón Diagon y el andén nueve y tres cuartos) tienen una pintura en lugar del dibujo a tinta. La pintura sale entera en la parada de hoy y recortada en la llegada a la parada, en el álbum de cromos, en el Libro y en la imagen del resumen de la noche.
+- Para añadir más: guarda la imagen en `img/cursos/` (o `img/anillo/`) y apúntala en `js/imagenes.js` con el número de parada.
+- En el camino de Tania, «Estás en» indica ahora la región del atlas (Little Whinging, El Londres mágico…) en lugar de «Campiña».
+- **Firebase:** sin cambios.
+
 ## Novedades v57 · La compañía y las runas
 
 - **🤝 Encuentros.** Los personajes se unen a tu compañía al llegar a su kilómetro, con un aviso y unas palabras del cronista. Cuando les toca, se despiden.

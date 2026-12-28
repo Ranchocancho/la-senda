@@ -70,7 +70,11 @@ window.LS = window.LS || {};
     c.fillStyle = hp ? '#6e1a26' : '#3a2816'; c.textAlign = 'center';
     c.font = `34px ${cuerpo}`; c.fillText(new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }), 540, 120);
     c.font = `64px ${tit}`; envolver(c, o.r.hitos[o.idx].nombre, 540, 200, 940, 70);
-    try { const im = await svgAImagen(LS.escenaSVG(o.r, o.idx, {})); c.drawImage(im, 0, 0, im.width, im.height, 60, 290, 960, 453); } catch (e) { }
+    try {
+      const sv = LS.escenaSVG(o.r, o.idx, {}), pin = /class="escena tinta pintada"[\s\S]*?href="([^"]+)"/.exec(sv);
+      if (pin) { const im = await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = pin[1]; }); const r = 960 / 453, ri = im.width / im.height; let sw = im.width, sh = im.height, sx = 0, sy = 0; if (ri > r) { sw = im.height * r; sx = (im.width - sw) / 2; } else { sh = im.width / r; sy = (im.height - sh) / 2; } c.drawImage(im, sx, sy, sw, sh, 60, 290, 960, 453); }
+      else { const im = await svgAImagen(sv); c.drawImage(im, 0, 0, im.width, im.height, 60, 290, 960, 453); }
+    } catch (e) { }
     c.strokeStyle = '#3a2816'; c.lineWidth = 3; c.strokeRect(60, 290, 960, 453);
     c.fillStyle = '#3a2816'; c.font = `44px ${cuerpo}`;
     const d = [o.kmHoy > 0 ? km(o.kmHoy) + ' km' : '', o.pasos ? o.pasos.toLocaleString('es-ES') + ' pasos' : '', o.forja || ''].filter(Boolean).join('  ·  ');
