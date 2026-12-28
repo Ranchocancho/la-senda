@@ -284,6 +284,14 @@ Pensada para protrusión lumbar, menisco degenerativo en la rodilla derecha y so
 - **En cada receta, «🛡️ Lo que te da este plato»:** qué franjas del escudo llena, las barras de nutrientes y los ingredientes con enlace a su ficha.
 - Las pipas y semillas cuentan como frutos secos.
 
+## Novedades v81 · Buzón de cartas
+- **Buzón** para Lucía y Mar, la tía Tania y los invitados (abuela Teresa, tía Arancha…). Cartas de solo texto, con hasta 3 sellos y P. D.; no lleva fotos ni audios.
+- Se cargan las cartas de los **últimos 15 días**. Las que alguien marca con ★ pasan a la pestaña **Favoritas** (20 por persona) y no se borran.
+- El móvil de casa borra una vez al día las cartas de más de 15 días que nadie tiene en favoritas.
+- Las niñas escriben desde su rincón a la tía Tania y a los invitados; Tania y los invitados escriben a Lucía, a Mar o a las dos. Cada carta tiene botón «Contestar».
+- En Ajustes › Invitados se pone el nombre con el que firma cada invitado (p. ej. «Abuela Teresa»).
+- **Hay que publicar las reglas nuevas** (`firestore.rules`) en la consola de Firebase.
+
 ## Novedades v80
 
 - **Las imágenes ya no salen rotas («?») al abrir la app justo después de una actualización.**

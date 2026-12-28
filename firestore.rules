@@ -32,6 +32,20 @@ service cloud.firestore {
         && request.auth.token.email.lower() == get(/databases/$(database)/documents/acceso/$(familia)).data.get('tania', '');
     }
 
+    // Una carta: solo estos campos, texto corto y nada de imágenes
+    function cartaBien(d) {
+      return d.keys().hasOnly(['v', 'de', 'deNombre', 'deEmail', 'para', 'texto', 'sellos', 'pd', 'creado', 'leida', 'fav', 'hayFav'])
+        && d.texto is string && d.texto.size() > 0 && d.texto.size() <= 600
+        && d.pd is string && d.pd.size() <= 90
+        && d.deNombre is string && d.deNombre.size() <= 40
+        && d.para is list && d.para.size() >= 1 && d.para.size() <= 2
+        && d.sellos is list && d.sellos.size() <= 3
+        && d.creado is number && d.creado <= request.time.toMillis() + 600000;
+    }
+    function paraNinas(d) {
+      return d.para.toSet().difference(['lucia', 'mar'].toSet()).size() == 0;
+    }
+
     function deLaFamilia(f) {
       return admin() || invitado(f) || tania(f);
     }
@@ -50,6 +64,22 @@ service cloud.firestore {
       match /{coleccion}/{doc} {
         allow read: if deLaFamilia(familia);
         allow write: if admin();
+      }
+
+      // Buzón de cartas (v81): solo texto. Escriben las niñas (desde el móvil de casa), Tania y los invitados.
+      // Cualquiera de la familia puede marcar leída o favorita. Solo los administradores borran.
+      match /cartas/{carta} {
+        allow read: if deLaFamilia(familia);
+        allow create: if cartaBien(request.resource.data) && (
+          admin()
+          || (tania(familia) && request.resource.data.de == 'tania' && paraNinas(request.resource.data))
+          || (invitado(familia) && request.resource.data.de.matches('i_[a-z0-9_]+')
+              && request.resource.data.deEmail == request.auth.token.email.lower() && paraNinas(request.resource.data))
+        );
+        allow update: if deLaFamilia(familia)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fav', 'hayFav', 'leida'])
+          && request.resource.data.fav is list && request.resource.data.fav.size() <= 12;
+        allow delete: if admin();
       }
 
       // Libreta de Tania: la escriben ella y los administradores

@@ -2460,7 +2460,7 @@
     const L = (SP.acceso && SP.acceso.invitados) || [];
     if (store.modo === 'local') return `<div class="card"><h2>👪 Invitados</h2><p class="small muted">Cuando la app esté conectada a Firebase, aquí añadirás el correo de Google de quien quieras que pueda mirar (tu madre, por ejemplo). Los invitados lo ven todo pero no pueden cambiar nada.</p></div>`;
     return `<div class="card"><h2>👪 Invitados <span class="tag">${L.length}</span></h2><p class="small" style="margin-top:-4px">Pueden mirarlo todo, pero no cambiar nada. Entran con su cuenta de Google.</p>
-      ${L.length ? L.map(e => `<div class="row invi"><span class="grow">👀 ${esc(e)}</span><button class="btn ghost sm" data-a="invQuitar" data-e="${esc(e)}" aria-label="Quitar a ${esc(e)}">Quitar</button></div>`).join('') : '<p class="small muted">Aún no hay invitados.</p>'}
+      ${L.length ? L.map(e => `<div class="row invi"><span class="grow">👀 ${esc(e)}<input class="invnombre" data-invnombre="${esc(String(e).toLowerCase())}" value="${esc(((SP.acceso.nombres || {})[String(e).toLowerCase()]) || '')}" placeholder="Nombre en las cartas (p. ej. Abuela Teresa)" maxlength="30"></span><button class="btn ghost sm" data-a="invQuitar" data-e="${esc(e)}" aria-label="Quitar a ${esc(e)}">Quitar</button></div>`).join('') : '<p class="small muted">Aún no hay invitados.</p>'}
       <label class="f" for="invNuevo">Correo de Google del invitado</label><div class="row" style="gap:8px"><input type="email" id="invNuevo" class="grow" placeholder="nombre@gmail.com" autocomplete="off" autocapitalize="off"><button class="btn sm" data-a="invAnadir">Añadir</button></div>
       <p class="small muted" style="margin-bottom:0">Tú y Lorena no hacéis falta aquí: sois administradores desde las reglas de Firebase.</p></div>`;
   }
@@ -2870,10 +2870,100 @@
   }
 
   /* ================= modales ================= */
+  /* ================= BUZÓN (v81) ================= */
+  function yoBuzon() {
+    if (!LS.buzon) return null;
+    if (SP && SP.invitado) return LS.claveInvitado((usuario && usuario.email) || '');
+    if ((SP && SP.esTania) || ui.perfil === 'tania') return 'tania';
+    if (ui.perfil === 'lucia' || ui.perfil === 'mar') return ui.perfil;
+    try { const f = localStorage.getItem('la-senda-buzon-yo'); if (f) return f; } catch (e) {} // solo para pruebas
+    return null;
+  }
+  function invitadosBuzon() {
+    const A = (SP && SP.acceso) || {}, N = A.nombres || {};
+    return (A.invitados || []).map(e => ({ k: LS.claveInvitado(e), n: N[String(e).toLowerCase()] || N[e] || String(e).split('@')[0], e: String(e).toLowerCase() }));
+  }
+  function nombreBuzon(k) {
+    if (k === 'lucia') return 'Lucía'; if (k === 'mar') return 'Mar'; if (k === 'tania') return 'Tía Tania';
+    const i = invitadosBuzon().find(x => x.k === k); if (i) return i.n;
+    try { const f = JSON.parse(localStorage.getItem('la-senda-buzon-nombres') || '{}'); if (f[k]) return f[k]; } catch (e) {}
+    return 'Alguien de la familia';
+  }
+  const esNina = k => k === 'lucia' || k === 'mar';
+  function cartasDe(yo) { return (LS.buzon ? LS.buzon.lista() : []).filter(c => c.de === yo || (c.para || []).includes(yo)).sort((a, b) => b.creado - a.creado); }
+  function nuevasBuzon(yo) { return cartasDe(yo).filter(c => c.de !== yo && !(c.leida || {})[yo]).length; }
+  function buzonBarHTML() {
+    const yo = yoBuzon(); if (!yo) return '';
+    const n = nuevasBuzon(yo);
+    return `<button class="buzonbar ${n ? 'nueva' : ''}" data-a="buzon">${LS.giSVG('love-letter')}<span>${n ? `<b>${n === 1 ? '¡Tienes una carta nueva!' : `¡Tienes ${n} cartas nuevas!`}</b>` : 'Tu buzón de cartas'}</span><i>›</i></button>`;
+  }
+  function saludoBuzon(c) {
+    const p = (c.para || []).map(nombreBuzon);
+    if (p.length > 1) return `Queridas ${p.join(' y ')}:`;
+    const n = p[0] || ''; return `Querida ${/^t[ií]a |^abuel/i.test(n) ? n.charAt(0).toLowerCase() + n.slice(1) : n}:`;
+  }
+  function cierreBuzon(c) { return esNina(c.de) ? 'Un abrazo muy fuerte,' : c.de === 'tania' ? 'Tu tía que te quiere,' : 'Con mucho cariño,'; }
+  function cartaBuzonHTML(c) {
+    const hp = c.de === 'tania', f = new Date(c.creado);
+    const sellos = (c.sellos || []).filter(k => LS.GI[k]);
+    return `<div class="misiva carta-${hp ? 'hp' : 'casa'}"><div class="carta-hoja">
+      ${sellos.length ? `<div class="carta-sellos">${sellos.map(k => `<span>${LS.giSVG(k)}</span>`).join('')}</div>` : ''}
+      <div class="carta-lugar">${f.getDate()} de ${MESES[f.getMonth()]}</div>
+      <div class="carta-saludo">${esc(saludoBuzon(c))}</div>
+      ${c.texto ? `<p class="carta-texto">${esc(c.texto)}</p>` : ''}
+      <div class="carta-cierre">${esc(cierreBuzon(c))}</div><div class="carta-firma">${esc(c.deNombre || nombreBuzon(c.de))}</div>
+      ${c.pd ? `<div class="carta-pd">P. D.: ${esc(c.pd)}</div>` : ''}</div></div>`;
+  }
+  function destinosBuzon(yo) {
+    if (esNina(yo)) return [{ k: 'tania', n: 'Tía Tania' }].concat(invitadosBuzon().map(i => ({ k: i.k, n: i.n })));
+    return [{ k: 'lucia', n: 'Lucía' }, { k: 'mar', n: 'Mar' }, { k: 'ambas', n: 'Las dos' }];
+  }
+  function modalBuzon(M) {
+    const yo = yoBuzon(); if (!yo) return '';
+    const tab = ui.buzTab || 'rec', todas = cartasDe(yo), favs = todas.filter(c => (c.fav || []).includes(yo));
+    const t = (k, n) => `<button class="${tab === k ? 'on' : ''}" data-a="buzTab" data-v="${k}">${n}</button>`;
+    let h = `<h2 class="buz-tit">${LS.giSVG('love-letter')} Buzón de ${esc(nombreBuzon(yo))}</h2>
+      <div class="tabs2 buz-tabs">${t('rec', 'Últimos 15 días')}${t('fav', `★ Favoritas ${favs.length}/${MAX_FAVB}`)}${t('esc', '✎ Escribir')}</div>`;
+    const fila = c => {
+      const mia = c.de === yo, nueva = !mia && !(c.leida || {})[yo], f = new Date(c.creado);
+      const quien = mia ? `Para ${(c.para || []).map(nombreBuzon).join(' y ')}` : `De ${esc(c.deNombre || nombreBuzon(c.de))}`;
+      return `<button class="buz-fila ${nueva ? 'nueva' : ''}" data-a="buzVer" data-id="${c.id}"><span class="buz-ico">${LS.giSVG((c.sellos || [])[0] && LS.GI[c.sellos[0]] ? c.sellos[0] : 'love-letter')}</span>
+        <span class="grow"><b>${quien}</b>${(c.fav || []).includes(yo) ? ' <span class="buz-estrella">★</span>' : ''}<span class="buz-txt">${esc((c.texto || '').slice(0, 70))}${(c.texto || '').length > 70 ? '…' : ''}</span></span>
+        <span class="buz-fecha">${nueva ? '<i class="buz-punto"></i>' : ''}${f.getDate()} ${MESES[f.getMonth()].slice(0, 3)}</span></button>`;
+    };
+    if (tab === 'rec') {
+      const t0 = Date.now() - LS.BUZON.DIAS * 864e5, L = todas.filter(c => c.creado >= t0);
+      h += L.length ? L.map(fila).join('') : `<p class="small muted center" style="margin:18px 0">Aún no hay cartas en los últimos ${LS.BUZON.DIAS} días.<br>¡Escribe tú la primera!</p>`;
+      h += `<p class="small muted center" style="margin:10px 0 0">Las cartas duran ${LS.BUZON.DIAS} días. Si una te gusta mucho, márcala con ★ y se guarda en Favoritas.</p>`;
+    } else if (tab === 'fav') {
+      h += favs.length ? favs.map(fila).join('') : `<p class="small muted center" style="margin:18px 0">Aquí se guardan las cartas que marques con ★.<br>Caben ${MAX_FAVB}.</p>`;
+    } else {
+      const D = ui.buzD || (ui.buzD = { para: '', texto: '', sellos: [], pd: '' }), dest = destinosBuzon(yo);
+      if (!D.para && dest.length === 1) D.para = dest[0].k;
+      h += `<label class="f">¿A quién le escribes?</label><div class="chips">${dest.length ? dest.map(x => `<button class="chip ${D.para === x.k ? 'on' : ''}" data-a="buzPara" data-v="${x.k}">${esc(x.n)}</button>`).join('') : '<span class="small muted">Aún no hay nadie a quien escribir.</span>'}</div>
+        <label class="f">Tu carta <span class="muted">· ${(D.texto || '').length}/${LS.BUZON.MAX_TXT}</span></label><textarea data-buz="texto" maxlength="${LS.BUZON.MAX_TXT}" rows="5" placeholder="${esNina(yo) ? 'Hoy he hecho…' : 'Hola, cariño…'}">${esc(D.texto || '')}</textarea>
+        <label class="f">Elige hasta 3 sellos <span class="muted">· ${D.sellos.length} de 3</span></label>
+        <div class="sellosel">${LS.SELLOS_CARTA.comun.concat(yo === 'tania' ? ['owl', 'star-swirl', 'magic-potion', 'cat'] : ['oak-leaf', 'mushrooms', 'sun', 'campfire'].filter(k => !LS.SELLOS_CARTA.comun.includes(k))).map(k => `<button class="${D.sellos.includes(k) ? 'on' : ''}" data-a="buzSello" data-v="${k}">${LS.giSVG(k)}<span>${esc(LS.GI[k].n)}</span></button>`).join('')}</div>
+        <label class="f">P. D. <span class="muted">(opcional)</span></label><input type="text" data-buz="pd" maxlength="${LS.BUZON.MAX_PD}" value="${esc(D.pd || '')}">
+        <button class="btn block" style="margin-top:14px" data-a="buzEnviar" ${D.para && (D.texto || '').trim() ? '' : 'disabled'}>Enviar la carta</button>`;
+    }
+    return h + `<button class="btn ghost block" style="margin-top:12px" data-a="cerrarModal">Cerrar</button>`;
+  }
+  function modalBuzonCarta(M) {
+    const yo = yoBuzon(), c = (LS.buzon ? LS.buzon.lista() : []).find(x => x.id === M.id); if (!c || !yo) return '';
+    const fav = (c.fav || []).includes(yo), puedeContestar = c.de !== yo;
+    return cartaBuzonHTML(c) + `<div class="row" style="gap:8px;margin-top:14px">
+      <button class="btn ${fav ? 'gold' : 'ghost'} grow" data-a="buzFav" data-id="${c.id}">${fav ? '★ En favoritas' : '☆ Guardar en favoritas'}</button>
+      ${puedeContestar ? `<button class="btn grow" data-a="buzContestar" data-id="${c.id}">✎ Contestar</button>` : ''}</div>
+      <button class="btn ghost block" style="margin-top:8px" data-a="buzon">‹ Volver al buzón</button>`;
+  }
+  const MAX_FAVB = 20;
   function vistaModal() {
     const M = ui.modal; if (!M) return '';
     let h = '';
-    if (M.m === 'abrir' || M.m === 'ver') {
+    if (M.m === 'buzon') h = modalBuzon(M);
+    else if (M.m === 'buzCarta') h = modalBuzonCarta(M);
+    else if (M.m === 'abrir' || M.m === 'ver') {
       const it = S.items.find(i => i.id === M.id); if (!it) return '';
       if (M.m === 'abrir' && it.tipo === 'mensaje' && (it.data || {}).v === 2 && !M.leida) h = cartaCerradaHTML(it, calc());
       else h = contenido(it, true) + `<button class="btn ghost block" style="margin-top:14px" data-a="cerrarModal">Cerrar</button>`;
@@ -3061,6 +3151,7 @@
     B.dataset.perfil = ui.perfil || '';
     const deVisita = !!(SP && SP.invitado);
     B.dataset.visita = deVisita ? '1' : '';
+    if (listo && ui.perfil && !h.includes('class="pin') && yoBuzon()) h = buzonBarHTML() + h;
     if (deVisita && listo && ui.perfil) h = `<div class="visitabar" role="status">👀 De visita · puedes mirarlo todo; no se cambia nada</div>` + h;
     B.dataset.sesion = ui.forja ? '1' : '';
     try { B.dataset.ruta = esJugador(ui.perfil) && listo ? (calc().ruta || {}).id || '' : ''; } catch (e) { B.dataset.ruta = ''; }
@@ -3617,6 +3708,35 @@
       if (!carta) confeti(['🎁', '💜', '⭐', '✨']);
       vibrar(60); render();
     },
+    buzon() { ui.modal = { m: 'buzon' }; render(); },
+    buzTab(d) { ui.buzTab = d.v; render(); },
+    buzVer(d) {
+      const yo = yoBuzon(), c = LS.buzon.lista().find(x => x.id === d.id);
+      if (c && yo && c.de !== yo && !(c.leida || {})[yo]) { LS.buzon.leida(c.id, yo); vibrar(30); }
+      ui.modal = { m: 'buzCarta', id: d.id }; render();
+    },
+    async buzFav(d) {
+      const yo = yoBuzon(), c = LS.buzon.lista().find(x => x.id === d.id); if (!c || !yo) return;
+      const on = !(c.fav || []).includes(yo);
+      if (on && cartasDe(yo).filter(x => (x.fav || []).includes(yo)).length >= MAX_FAVB) { toast(`Ya tienes ${MAX_FAVB} favoritas: quita una para guardar esta`); return; }
+      try { await LS.buzon.favorita(c.id, yo, on); toast(on ? '★ Guardada en favoritas' : 'Quitada de favoritas'); } catch (e) { console.error(e); toast('No se ha podido guardar'); }
+    },
+    buzContestar(d) {
+      const yo = yoBuzon(), c = LS.buzon.lista().find(x => x.id === d.id); if (!c) return;
+      ui.buzD = { para: esNina(yo) ? c.de : (esNina(c.de) ? c.de : ''), texto: '', sellos: [], pd: '' };
+      ui.buzTab = 'esc'; ui.modal = { m: 'buzon' }; render();
+    },
+    buzPara(d) { ui.buzD.para = d.v; render(); },
+    buzSello(d) { const s = ui.buzD.sellos; if (!s.includes(d.v) && s.length >= 3) { toast('Caben 3 sellos por carta'); return; } ui.buzD.sellos = s.includes(d.v) ? s.filter(x => x !== d.v) : s.concat(d.v); render(); },
+    async buzEnviar() {
+      const yo = yoBuzon(), D = ui.buzD; if (!yo || !D || !D.para || !(D.texto || '').trim()) return;
+      const para = D.para === 'ambas' ? ['lucia', 'mar'] : [D.para];
+      const em = SP && SP.invitado ? ((usuario && usuario.email) || '').toLowerCase() : '';
+      try {
+        await LS.buzon.enviar({ de: yo, deNombre: nombreBuzon(yo), deEmail: em, para, texto: D.texto, sellos: D.sellos, pd: D.pd });
+        ui.buzD = null; ui.buzTab = 'rec'; vibrar(40); confeti(['💌', '✨']); toast('¡Carta enviada! 💌'); render();
+      } catch (e) { console.error(e); toast('No se ha podido enviar. ¿Hay conexión?'); }
+    },
     abrirCarta() {
       if (!ui.modal) return;
       ui.modal = Object.assign({}, ui.modal, { leida: true });
@@ -3847,8 +3967,14 @@
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) guardarPendDia(); });
   window.addEventListener('pagehide', guardarPendDia);
+  // v81 · nombre con el que firma cada invitado sus cartas
+  document.addEventListener('change', e => {
+    const el = e.target; if (!el.dataset || !el.dataset.invnombre) return;
+    storeP.setAcceso({ nombres: { [el.dataset.invnombre]: el.value.trim().slice(0, 30) } }).then(() => toast('Nombre guardado ✉️')).catch(err => { console.error(err); toast('No se ha podido guardar'); });
+  });
   document.addEventListener('input', e => {
     const el = e.target;
+    if (el.dataset && el.dataset.buz && ui.buzD) { ui.buzD[el.dataset.buz] = el.value; const b = document.querySelector('[data-a=buzEnviar]'); if (b) b.disabled = !(ui.buzD.para && (ui.buzD.texto || '').trim()); const l = el.previousElementSibling; if (l && el.dataset.buz === 'texto') { const m = l.querySelector('.muted'); if (m) m.textContent = `· ${el.value.length}/${LS.BUZON.MAX_TXT}`; } return; }
     if (el.dataset && el.dataset.dia && el.type !== 'number' && (el.tagName === 'TEXTAREA' || el.type === 'text')) {
       if (el._antes == null && String(el.dataset.dia).startsWith('platos.')) el._antes = verdurasProbadas();
       pendDia.set(el.dataset.dia, { el, fecha: ui.fecha });
@@ -3919,6 +4045,7 @@
     try { await storeT.init(); } catch (e) { console.error('libreta de Tania', e); }
     storeP.onAuth(u => { usuario = u; render(); });
     let listoP = false, listoT = false;
+    try { LS.buzon = LS.crearBuzon(storeP); LS.buzon.escuchar(() => renderSeguro()); LS.buzon.init(); setTimeout(() => { try { LS.buzon.depurar(); } catch (e) {} }, 8000); } catch (e) { console.error('buzón', e); }
     storeP.subscribe(st => { SP = st; listoP = true; memoSem.clear(); memoMed.clear(); listo = listoP && listoT; activar(); renderSeguro(); });
     storeT.subscribe(st => { ST = st; listoT = true; memoSem.clear(); memoMed.clear(); listo = listoP && listoT; activar(); renderSeguro(); });
     if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.LS_SIN_SW) {
