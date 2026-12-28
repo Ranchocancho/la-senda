@@ -1613,7 +1613,7 @@
       <div class="row"><button class="btn ghost" data-a="sesionPaso" data-n="-1" ${F.i === 0 ? 'disabled' : ''}>◀</button>
       <button class="btn grow ${F.run ? 'gold' : ''}" data-a="sesionPlay">${F.run ? '⏸ Pausa' : '▶ Empezar'}</button>
       <button class="btn ghost" data-a="sesionPaso" data-n="1">▶▶</button></div>
-      <ol class="pasos">${ej.pasos.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+      <ol class="pasos">${ej.pasos.map(x => `<li>${esc(x)}</li>`).join('')}</ol>${LS.tieneLamina && LS.tieneLamina(item.id) ? LS.laminaErrorHTML(item.id) : ''}
       <p class="small ojo">${/(nunca|dolor|si duele|o duele|molest|para[:.,]| para o|si notas|no es para ti|no lo hagas|pierdes el equilibrio)/i.test(ej.ojo) ? '⚠️' : '💡'} ${esc(ej.ojo)}</p>${ej.ciencia && LS.CIENCIA[ej.ciencia] ? `<button class="ciencia" data-a="verLectura" data-id="${ej.ciencia}"><span class="ce">🔬</span><span class="grow"><b>Por qué funciona</b><br>${esc(LS.CIENCIA[ej.ciencia])}</span><span class="cv">Leer ›</span></button>` : ''}${ej.nota ? `<p class="small muted">${esc(ej.nota)}</p>` : ''}</div>
       ${sig ? `<div class="card row small"><span class="muted">Siguiente:</span>${LS.figuraSVG(sig.id, { frame: 'B', cls: 'mini' })}<b class="grow">${esc(LS.EJERCICIOS[sig.id].nombre)}</b><span>${esc(sig.rep)}</span></div>` : ''}
       <p class="small muted center">${esc(LS.ALARMAS_ESPALDA)}</p></div>`;
@@ -2882,7 +2882,7 @@
       h = `<div class="player">${LS.figuraSVG(M.id, { cls: 'big' })}</div><h2>${esc(ej.nombre)}</h2>
         <div class="row wrapr" style="margin-bottom:8px"><span class="tag green">${esc(LS.CATEGORIAS[ej.cat])}</span>${ej.nivel === 2 ? '<span class="tag gold">nivel 2</span>' : ''}<span class="small muted">${esc(ej.musc)}</span></div>
         <div class="row wrapr" style="margin-bottom:8px">${badgesEj(ej)}<button class="tag ${estrellas()[M.id] ? 'gold' : ''}" style="cursor:pointer" data-a="modal" data-m="estrella" data-id="${M.id}">${estrellas()[M.id] ? '★ Estrella' : '☆ Marcar como estrella'}</button></div>${ej.nota ? `<p class="small" style="color:#8a6410">${esc(ej.nota)}</p>` : ''}
-        ${siluetaSVG(ej.musc)}${ej.ciencia && LS.CIENCIA[ej.ciencia] ? `<button class="ciencia" data-a="verLectura" data-id="${ej.ciencia}"><span class="ce">🔬</span><span class="grow"><b>Por qué funciona</b><br>${esc(LS.CIENCIA[ej.ciencia])}</span><span class="cv">Leer ›</span></button>` : ''}<ol class="pasos">${ej.pasos.map(x => `<li>${esc(x)}</li>`).join('')}</ol><p class="small ojo">${/(nunca|dolor|si duele|o duele|molest|para[:.,]| para o|si notas|no es para ti|no lo hagas|pierdes el equilibrio)/i.test(ej.ojo) ? '⚠️' : '💡'} ${esc(ej.ojo)}</p>
+        ${siluetaSVG(ej.musc)}${ej.ciencia && LS.CIENCIA[ej.ciencia] ? `<button class="ciencia" data-a="verLectura" data-id="${ej.ciencia}"><span class="ce">🔬</span><span class="grow"><b>Por qué funciona</b><br>${esc(LS.CIENCIA[ej.ciencia])}</span><span class="cv">Leer ›</span></button>` : ''}<ol class="pasos">${ej.pasos.map(x => `<li>${esc(x)}</li>`).join('')}</ol>${LS.tieneLamina && LS.tieneLamina(M.id) ? LS.laminaErrorHTML(M.id) : ''}<p class="small ojo">${/(nunca|dolor|si duele|o duele|molest|para[:.,]| para o|si notas|no es para ti|no lo hagas|pierdes el equilibrio)/i.test(ej.ojo) ? '⚠️' : '💡'} ${esc(ej.ojo)}</p>
         <button class="btn ghost block" data-a="cerrarModal">Cerrar</button>`;
     } else if (M.m === 'estrella') {
       const ej = LS.EJERCICIOS[M.id], cur = estrellas()[M.id];

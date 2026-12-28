@@ -1396,3 +1396,27 @@ svg.gi { width: 1em; height: 1em; vertical-align: -.15em; }
 .th svg.th-gi, .reveal .ruta-gi { color: var(--lacre); }
 .reveal .e svg.ruta-gi { width: 64px; height: 64px; }
 .conds span svg.gi { width: 24px; height: 24px; color: #5a3f22; } .tpasos span svg.gi { width: 22px; height: 22px; }
+
+/* v74 · láminas de técnica (folioscopio) */
+.folio { position: relative; width: 100%; max-width: 340px; margin: 0 auto; aspect-ratio: 1; border: 1px solid #b89a66; box-shadow: 0 6px 14px rgba(70,45,10,.22); background: #efe2c4; overflow: hidden; cursor: pointer; border-radius: 4px; }
+.folio img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .18s linear; }
+.folio img.on { opacity: 1; }
+.folio-fase { position: absolute; left: 10px; top: 10px; background: rgba(251,244,226,.92); border: 1px solid #c4a774; border-radius: 6px; padding: 3px 9px; font-family: Cinzel, serif; font-size: 12.5px; color: #3a2816; }
+.folio-puntos { position: absolute; left: 0; right: 0; bottom: 9px; display: flex; justify-content: center; gap: 6px; }
+.folio-puntos i { width: 8px; height: 8px; border-radius: 50%; background: rgba(58,40,22,.25); }
+.folio-puntos i.on { background: #8b2e1f; }
+.folio-pausa { position: absolute; right: 10px; top: 10px; font-size: 12px; color: #3a2816; background: rgba(251,244,226,.92); border-radius: 6px; padding: 3px 7px; display: none; }
+.folio.pausa .folio-pausa { display: block; }
+.folio-ant, .folio-sig { position: absolute; top: 50%; margin-top: -20px; width: 34px; height: 40px; border: 0; border-radius: 8px; background: rgba(251,244,226,.85); color: #3a2816; font-size: 24px; line-height: 1; display: none; }
+.folio-ant { left: 6px; } .folio-sig { right: 6px; }
+.folio.pausa .folio-ant, .folio.pausa .folio-sig { display: block; }
+ol.pasos li { transition: background .2s; border-radius: 6px; }
+ol.pasos li.ahora { background: #f3e1b6; box-shadow: inset 3px 0 0 #8b2e1f; padding-left: 8px; margin-left: -4px; }
+.lam-mini { width: 46px; height: 46px; object-fit: cover; border-radius: 6px; border: 1px solid #c4a774; flex: none; }
+.ejcard .lam-mini { width: 100%; height: auto; aspect-ratio: 1; }
+.lam-error { display: flex; gap: 12px; align-items: center; background: #f7e7df; border: 1px solid #d9a99f; border-radius: 10px; padding: 10px; margin: 10px 0; }
+.lam-error-img { position: relative; flex: none; }
+.lam-error-img img { width: 96px; height: 96px; object-fit: cover; border-radius: 6px; filter: saturate(.7); }
+.lam-x { position: absolute; right: -6px; top: -8px; width: 26px; height: 26px; border-radius: 50%; background: #8b2e1f; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; }
+.lam-error b { font-family: Cinzel, serif; color: #8b2e1f; }
+.lam-error p { margin: 2px 0 0; font-size: 14px; line-height: 1.35; }

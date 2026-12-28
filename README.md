@@ -284,6 +284,41 @@ Pensada para protrusión lumbar, menisco degenerativo en la rodilla derecha y so
 - **En cada receta, «🛡️ Lo que te da este plato»:** qué franjas del escudo llena, las barras de nutrientes y los ingredientes con enlace a su ficha.
 - Las pipas y semillas cuentan como frutos secos.
 
+## Novedades v80
+
+- **Las imágenes ya no salen rotas («?») al abrir la app justo después de una actualización.**
+  - El instalador de la app solo guarda las imágenes que llegan bien.
+  - Si una falla, usa la copia guardada en lugar de devolver la página de la app.
+  - Además, una imagen que no carga se reintenta sola a los 2 y a los 6 segundos.
+
+## Novedades v79
+
+- **Ocho láminas de pared y goma:** plancha en pared, elevación de talones, curl de bíceps, press de pecho con goma, jalón con goma, puente con goma, bisagra tocando la pared y deslizar por la pared. Ya van 33 ejercicios con lámina.
+
+## Novedades v78
+
+- **Ocho láminas de fuerza:** sentadilla goblet, peso muerto rumano, remo a una mano, press de pecho en el suelo, press de hombros sentado, zancada estática, remo con goma sentado y paseo del granjero. Ya van 25 ejercicios con lámina.
+
+## Novedades v77
+
+- **Ocho láminas de la rodilla y el equilibrio:** cuádriceps con toalla, extensión sobre rollo, elevación de pierna recta, extensión de rodilla sentado, elevación lateral de pierna, equilibrio con apoyo, almeja y subir al escalón. Ya van 17 ejercicios con lámina.
+
+## Novedades v76
+
+- **Dos láminas más:** plancha sobre rodillas y sentadilla isométrica en pared. En los ejercicios que se aguantan, la fase «Aguanta» se queda el doble de tiempo. Ya van 9 ejercicios con lámina.
+
+## Novedades v75
+
+- **Seis láminas de técnica más:** puente de glúteo, bird-dog, bisagra de cadera, dead bug, gato-camello y flexiones contra la pared. Cada una con sus fases, el paso que se ilumina y su «Así no». Ya van 7 ejercicios con lámina.
+
+## Novedades v74
+
+- **Láminas de técnica en la Forja (piloto).** «Sentarse y levantarse de la silla» se ve con el maestro herrero pintado:
+  - las tres fases se pasan solas como un folioscopio al ritmo del ejercicio, y el paso que toca se ilumina en la lista;
+  - tocar el dibujo lo para, y con ‹ › se pasan las fases a mano;
+  - debajo, «Así no», con el error típico y cómo corregirlo.
+- Sale en la ficha del ejercicio, en la sesión y en las miniaturas. Los demás ejercicios siguen con su figura de siempre hasta tener lámina (`img/forja/`).
+
 ## Novedades v73
 
 - **Lo que escribes en «Tu comida de hoy» ya no se pierde.**
