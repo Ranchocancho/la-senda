@@ -3076,12 +3076,16 @@
     if (LS.atlasAnimar) try { LS.atlasAnimar(); } catch (e) { console.error(e); }
     comprobarHito();
   }
+  const escribiendo = () => { const a = document.activeElement; return !!(a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA') && a.type !== 'range' && $app.contains(a)); };
+  // v73 · se espera un instante: al saltar de casilla, el foco pasa un momento por «ninguna» y se redibujaba justo ahí
+  let tSeguro = null;
   function renderSeguro() {
-    const a = document.activeElement;
-    if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA') && a.type !== 'range' && $app.contains(a)) { renderPendiente = true; return; }
-    render();
+    if (escribiendo()) { renderPendiente = true; return; }
+    if (tSeguro) return;
+    tSeguro = setTimeout(() => { tSeguro = null; if (escribiendo()) { renderPendiente = true; return; } render(); }, 0);
   }
-  document.addEventListener('focusout', () => setTimeout(() => { if (renderPendiente) render(); }, 0));
+  // v73 · al saltar de una casilla a otra no se redibuja (se perdía el foco y el teclado se cerraba)
+  document.addEventListener('focusout', () => setTimeout(() => { if (renderPendiente && !escribiendo()) { renderPendiente = false; render(); } }, 0));
   LS.alCambiarMundo = () => renderSeguro();
 
   function comprobarHito() {
@@ -3827,8 +3831,29 @@
     try { const r = fn(el.dataset, el, e); if (r && r.catch) r.catch(err => { console.error(err); toast('Algo ha fallado: ' + (err.message || err)); }); }
     catch (err) { console.error(err); toast('Algo ha fallado'); }
   });
+  /* v73 · lo que se escribe en el día (lo que has comido, notas…) se guarda mientras escribes,
+     no solo al salir de la casilla: si bloqueabas el móvil con la casilla abierta, no se guardaba nunca */
+  const pendDia = new Map(); let tPendDia = null;
+  function patchDia(el) {
+    const k = el.dataset.dia, v = el.type === 'number' ? (el.value === '' ? null : Number(el.value)) : el.value;
+    const p = {}, parts = k.split('.');
+    if (parts.length === 2) { p[parts[0]] = {}; p[parts[0]][parts[1]] = v; } else p[k] = v;
+    return p;
+  }
+  function guardarPendDia() {
+    clearTimeout(tPendDia); tPendDia = null;
+    pendDia.forEach(({ el, fecha }) => { try { store.setDia(fecha, patchDia(el)); el.dataset.guardado = el.value; } catch (e) { console.error(e); } });
+    pendDia.clear();
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) guardarPendDia(); });
+  window.addEventListener('pagehide', guardarPendDia);
   document.addEventListener('input', e => {
     const el = e.target;
+    if (el.dataset && el.dataset.dia && el.type !== 'number' && (el.tagName === 'TEXTAREA' || el.type === 'text')) {
+      if (el._antes == null && String(el.dataset.dia).startsWith('platos.')) el._antes = verdurasProbadas();
+      pendDia.set(el.dataset.dia, { el, fecha: ui.fecha });
+      clearTimeout(tPendDia); tPendDia = setTimeout(guardarPendDia, 700);
+    }
     if (el.dataset && el.dataset.buscaal) { ui.buscaAl = el.value; const l = document.getElementById('aliLista'); if (l) l.innerHTML = LS.iconizar ? LS.iconizar(listaAlimentosHTML()) : listaAlimentosHTML(); return; }
     if (el.dataset && el.dataset.busca) { ui.busca = el.value; const l = document.getElementById('recLista'); if (l) l.innerHTML = listaRecetasHTML(); const pt = document.getElementById('paraTi'); if (pt) pt.style.display = el.value ? 'none' : ''; return; }
     if (el.dataset && el.dataset.nv && ui.nueva) { if (el.dataset.nv === 'nombre') ui.nueva.nombre = el.value; else ui.nueva.ej[Number(el.dataset.i)].rep = el.value; return; }
@@ -3847,10 +3872,10 @@
     const el = e.target;
     if (el.dataset && el.dataset.dia) {
       const k = el.dataset.dia, v = el.type === 'number' ? (el.value === '' ? null : Number(el.value)) : el.value;
-      const p = {}; const parts = k.split('.');
-      if (parts.length === 2) { p[parts[0]] = {}; p[parts[0]][parts[1]] = v; } else p[k] = v;
-      const antes = parts[0] === 'platos' ? verdurasProbadas() : null;
-      store.setDia(ui.fecha, p);
+      const parts = k.split('.');
+      const antes = parts[0] === 'platos' ? (el._antes || verdurasProbadas()) : null; el._antes = null;
+      const pd = pendDia.get(k); pendDia.delete(k);
+      store.setDia(pd ? pd.fecha : ui.fecha, patchDia(el));
       if (parts[0] === 'platos' && v) {
         const vs = LS.analizarDia({ x: v }).verduras.map(id => LS.VERDURAS.find(x => x.id === id));
         const nuevas = vs.filter(x => !antes.has(x.id));

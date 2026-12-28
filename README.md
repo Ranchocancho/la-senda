@@ -284,6 +284,13 @@ Pensada para protrusión lumbar, menisco degenerativo en la rodilla derecha y so
 - **En cada receta, «🛡️ Lo que te da este plato»:** qué franjas del escudo llena, las barras de nutrientes y los ingredientes con enlace a su ficha.
 - Las pipas y semillas cuentan como frutos secos.
 
+## Novedades v73
+
+- **Lo que escribes en «Tu comida de hoy» ya no se pierde.**
+  - Antes solo se guardaba al salir de la casilla. Si escribías y bloqueabas el móvil o cambiabas de app con la casilla abierta, no llegaba a guardarse.
+  - Ahora se guarda mientras escribes, y también al bloquear el móvil o salir de la app.
+- **Al saltar de una casilla a otra**, la pantalla ya no se redibuja: no se pierde lo que empiezas a escribir ni se cierra el teclado.
+
 ## Novedades v72
 
 - **El mapa de la región ya no parpadea en el móvil.**
