@@ -7,7 +7,7 @@ window.LS = window.LS || {};
 (function () {
   const LS = window.LS;
 
-  LS.VERSION_APP = 'v81';
+  LS.VERSION_APP = 'v82';
 
   /* ---------- quién es ---------- */
   LS.FAMILIA.tania = { id: 'tania', nombre: 'Tania', papel: 'Caminante de Hogwarts', emoji: '🦉', color: '#7a2e3b' };

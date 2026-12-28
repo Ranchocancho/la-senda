@@ -2579,6 +2579,11 @@
     }).join('')}</div>`;
   }
 
+  // v82 · las niñas escriben también a los invitados (abuela, tías…) desde Crear: va por el buzón
+  function parafamiliaHTML() {
+    const inv = invitadosBuzon(); if (!inv.length || !LS.buzon) return '';
+    return `<div class="parafam"><span class="small muted">o escríbele una carta a…</span><div class="parafam-b">${inv.map(i => `<button data-a="buzEscribirA" data-v="${i.k}">${LS.giSVG('love-letter')}<span>${esc(i.n)}</span></button>`).join('')}</div></div>`;
+  }
   function vistaRincon() {
     const C = calc(), p = LS.FAMILIA[ui.perfil];
     if (ui.crear) return `<div class="wrap">${vistaCrear()}</div>`;
@@ -2586,7 +2591,7 @@
     let h = cabecera(`¡Hola, ${esc(p.nombre)}!`, `${p.papel} de la Compañía`);
     if (tab === 'aventura') h += aventuraHTML(ui.perfil);
     if (tab === 'inicio') { const ab = C.recibidos.filter(i => i.abierto); h += sellosPendientesHTML() + resumenPapa(C) + mapaTaniaHTML() + sellar() + vitrinaHTML(ab, false) + galeriaHTML(ab) + albumHTML(ab); }
-    if (tab === 'crear') { const pa = ui.para || 'papa'; h += `<h2 style="margin:4px 0 8px">¿A quién se lo mandas?</h2><div class="tabs2 parapicker"><button class="${pa === 'papa' ? 'on' : ''}" data-a="para" data-v="papa">🥾 Papá</button><button class="${pa === 'tania' ? 'on' : ''}" data-a="para" data-v="tania">🦉 Tía Tania</button></div>
+    if (tab === 'crear') { const pa = ui.para || 'papa'; h += `<h2 style="margin:4px 0 8px">¿A quién se lo mandas?</h2><div class="tabs2 parapicker"><button class="${pa === 'papa' ? 'on' : ''}" data-a="para" data-v="papa">🥾 Papá</button><button class="${pa === 'tania' ? 'on' : ''}" data-a="para" data-v="tania">🦉 Tía Tania</button></div>${parafamiliaHTML()}
       <h2 style="margin:12px 0 12px">¿Qué le mandas a ${pa === 'tania' ? 'la tía Tania' : 'papá'}?</h2>` + tilesCrear(); }
     if (tab === 'envios') h += misEnvios();
     const pend = S.items.filter(i => i.autor === ui.perfil && i.estado === 'devuelto').length;
@@ -2880,7 +2885,9 @@
     return null;
   }
   function invitadosBuzon() {
-    const A = (SP && SP.acceso) || {}, N = A.nombres || {};
+    let A = (SP && SP.acceso) || {};
+    if (storeP.modo === 'local') { try { A = JSON.parse(localStorage.getItem('la-senda-prueba-acceso') || 'null') || A; } catch (e) {} } // solo modo prueba
+    const N = A.nombres || {};
     return (A.invitados || []).map(e => ({ k: LS.claveInvitado(e), n: N[String(e).toLowerCase()] || N[e] || String(e).split('@')[0], e: String(e).toLowerCase() }));
   }
   function nombreBuzon(k) {
@@ -3726,6 +3733,7 @@
       ui.buzD = { para: esNina(yo) ? c.de : (esNina(c.de) ? c.de : ''), texto: '', sellos: [], pd: '' };
       ui.buzTab = 'esc'; ui.modal = { m: 'buzon' }; render();
     },
+    buzEscribirA(d) { ui.buzD = { para: d.v, texto: '', sellos: [], pd: '' }; ui.buzTab = 'esc'; ui.modal = { m: 'buzon' }; render(); },
     buzPara(d) { ui.buzD.para = d.v; render(); },
     buzSello(d) { const s = ui.buzD.sellos; if (!s.includes(d.v) && s.length >= 3) { toast('Caben 3 sellos por carta'); return; } ui.buzD.sellos = s.includes(d.v) ? s.filter(x => x !== d.v) : s.concat(d.v); render(); },
     async buzEnviar() {

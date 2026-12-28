@@ -1444,3 +1444,8 @@ body[data-perfil="tania"] .buzonbar svg.gi { color: #d9b26a; }
 .carta-casa .carta-sellos span { color: #8b2e1f; }
 .carta-casa .carta-sellos span:nth-child(2) { color: #3e6b3a; } .carta-casa .carta-sellos span:nth-child(3) { color: #2f5577; }
 .invi .invnombre { display: block; width: 100%; margin-top: 4px; font-size: 14px; padding: 6px 8px; border: 1px solid #d3bd94; border-radius: 8px; background: #fffaf0; }
+/* v82 · escribir a la familia desde Crear */
+.parafam { margin: 10px 0 2px; }
+.parafam-b { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.parafam-b button { display: flex; align-items: center; gap: 8px; flex: 1 1 140px; padding: 10px 12px; border: 1px solid #c4a774; border-radius: 12px; background: #fbf4e2; font-family: inherit; font-size: 16px; color: var(--ink); }
+.parafam-b svg.gi { width: 24px; height: 24px; color: #8b2e1f; flex: none; }
