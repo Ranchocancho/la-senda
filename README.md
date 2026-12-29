@@ -284,6 +284,13 @@ Pensada para protrusión lumbar, menisco degenerativo en la rodilla derecha y so
 - **En cada receta, «🛡️ Lo que te da este plato»:** qué franjas del escudo llena, las barras de nutrientes y los ingredientes con enlace a su ficha.
 - Las pipas y semillas cuentan como frutos secos.
 
+## Novedades v84 · Forja, tanda 10
+- Láminas nuevas del herrero: flexiones en el banco, paseo con bolsa, remo apoyado, press Pallof, nadador, puente a una pierna, deslizar el talón y basculación de pelvis (49 ejercicios con lámina).
+
+## Novedades v83 · Forja, tanda 9
+- Láminas nuevas del herrero: plancha, plancha lateral sobre rodillas, curl-up de McGill, rodillas al pecho, isquios con toalla, flexor de cadera, gemelo en la pared y puente con marcha (41 ejercicios con lámina).
+- Los ejercicios tumbados usan viñetas apaisadas («ancha»), que se ven enteras en la ficha, en la sesión y en el «Así no».
+
 ## Novedades v82
 - En **Crear**, debajo de «¿A quién se lo mandas?», las niñas tienen ahora un botón por cada invitado (abuela Teresa, tía Arancha…) para escribirle una carta. La carta va por el buzón.
 

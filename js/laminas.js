@@ -8,6 +8,40 @@ window.LS = window.LS || {};
   const LS = window.LS;
   // fases: nombre de cada viñeta · ciclo: orden de viñetas · paso: qué paso de la lista se ilumina en cada momento del ciclo
   LS.LAMINAS = {
+    // v84 · tanda 10
+    flexionesEncimera: { base: 'img/forja/flexionesEncimera', fases: ['Manos en el banco', 'Baja el pecho', 'Recto, codos a 45°'], ciclo: [1, 2, 3, 2], paso: [0, 2, 1, 2], ms: 1100,
+      error: 'Cadera hundida, cabeza adelantada y codos muy abiertos. Cuerpo recto como una tabla, mirada al banco y codos a unos 45° del cuerpo.' },
+    maletaCarga: { base: 'img/forja/maletaCarga', fases: ['Erguido, peso en una mano', 'Paso, hombros nivelados', 'Sigue mirando al frente'], ciclo: [1, 2, 3, 2], paso: [0, 1, 1, 1], ms: 900,
+      error: 'Inclinarse hacia el lado del peso con un hombro caído. Crece hacia arriba y lleva los hombros a la misma altura, como si no llevaras nada.' },
+    remoApoyo: { base: 'img/forja/remoApoyo', fases: ['Mano en el banco, peso abajo', 'Sube el codo', 'Arriba, espalda recta'], ciclo: [1, 2, 3, 2], paso: [1, 2, 2, 2], ms: 1300,
+      error: 'Redondear la espalda y girar el tronco para subir el peso de un tirón. El tronco se queda quieto; solo sube el codo, pegado al cuerpo.' },
+    pallof: { base: 'img/forja/pallof', fases: ['Manos en el pecho', 'Estira los brazos', 'Aguanta sin girar'], ciclo: [1, 2, 3, 3], paso: [1, 2, 2, 2], ms: 1500,
+      error: 'Dejar que la goma te gire hacia el poste y encoger los hombros. El reto es justo no girar: abdomen firme y hombros bajos.' },
+    nadador: { base: 'img/forja/nadador', ancha: true, fases: ['Boca abajo, brazos al frente', 'Brazo y pierna contraria', 'Cambia de lado'], ciclo: [1, 2, 1, 3], paso: [0, 1, 2, 1], ms: 1500,
+      error: 'Levantar el pecho y las dos piernas a la vez, con la cabeza echada atrás: la zona lumbar se arquea. Basta con despegar un par de dedos, mirando al suelo.' },
+    puenteUna: { base: 'img/forja/puenteUna', ancha: true, fases: ['Una pierna en el aire', 'Empuja con el talón', 'Arriba, en línea'], ciclo: [1, 2, 3, 2], paso: [0, 1, 1, 1], ms: 1400,
+      error: 'La cadera se cae y la zona lumbar se arquea. Sube solo hasta donde mantengas la cadera alta y nivelada, apretando el glúteo de la pierna apoyada.' },
+    deslizTalon: { base: 'img/forja/deslizTalon', ancha: true, fases: ['Piernas estiradas', 'Arrastra el talón', 'Hasta donde esté cómoda'], ciclo: [1, 2, 3, 2], paso: [0, 1, 2, 1], ms: 1500,
+      error: 'Forzar la rodilla tirando del tobillo con la mano. Llega solo hasta donde la rodilla esté cómoda; cada día un poco más, sin dolor.' },
+    basculaPelvis: { base: 'img/forja/basculaPelvis', ancha: true, fases: ['Pequeño hueco lumbar', 'Rueda la pelvis', 'Lumbar en el suelo'], ciclo: [1, 2, 3, 2], paso: [0, 1, 1, 2], ms: 1600,
+      error: 'Empujar con las piernas y levantar el culo del suelo. El movimiento es pequeño: solo rueda la pelvis apretando suave el abdomen.' },
+    // v83 · tanda 9 (las tumbadas vienen en tiras: viñetas apaisadas, «ancha»)
+    plancha: { base: 'img/forja/plancha', ancha: true, fases: ['Sobre los antebrazos', 'Estira una pierna', 'Recto como una tabla'], ciclo: [1, 2, 3, 3], paso: [0, 0, 1, 2], ms: 1400,
+      error: 'Cadera hundida y zona lumbar arqueada, con la cabeza colgando. Aprieta abdomen y glúteos y mira al suelo un poco por delante de las manos.' },
+    planchaLatRod: { base: 'img/forja/planchaLatRod', ancha: true, fases: ['De lado, codo bajo el hombro', 'Sube la cadera', 'En línea, aguanta'], ciclo: [1, 2, 3, 3], paso: [0, 1, 1, 2], ms: 1400,
+      error: 'Dejar caer la cadera y hundir el hombro hacia la oreja. Empuja el suelo con el antebrazo y sube la cadera hasta la línea de rodillas a cabeza.' },
+    curlUp: { base: 'img/forja/curlUp', ancha: true, fases: ['Manos bajo la lumbar', 'Despega cabeza y hombros', 'Cuello recto, aguanta'], ciclo: [1, 2, 3, 3], paso: [1, 2, 2, 3], ms: 1500,
+      error: 'Subir como en un abdominal, tirando del cuello con la barbilla pegada al pecho. Solo se despegan cabeza y hombros unos centímetros, con el cuello quieto.' },
+    rodillasPecho: { base: 'img/forja/rodillasPecho', ancha: true, fases: ['Rodillas dobladas', 'Sube las piernas', 'Abraza las rodillas'], ciclo: [1, 2, 3, 3], paso: [0, 1, 1, 2], ms: 1500,
+      error: 'Tirar fuerte despegando la cabeza y los hombros, con el cuello tenso. La cabeza se queda apoyada; abraza las rodillas sin forzar.' },
+    isquiosToalla: { base: 'img/forja/isquiosToalla', ancha: true, fases: ['Toalla en el pie', 'Sube la pierna estirada', 'Tira suave, aguanta'], ciclo: [1, 2, 3, 3], paso: [0, 1, 1, 3], ms: 1500,
+      error: 'Levantar la cabeza y los hombros tirando con fuerza, y despegar la otra pierna. Hombros en el suelo, la otra pierna apoyada y el estiramiento suave.' },
+    flexorCadera: { base: 'img/forja/flexorCadera', fases: ['Rodilla en el cojín', 'Aprieta el glúteo', 'Cadera adelante, tronco erguido'], ciclo: [1, 2, 3, 3], paso: [0, 1, 2, 3], ms: 1500,
+      error: 'Arquear la espalda echando el tronco atrás, con la rodilla de delante pasando la punta del pie. Mete la pelvis y avanza solo un poco la cadera.' },
+    gemeloPared: { base: 'img/forja/gemeloPared', fases: ['Manos en la pared', 'Talón de atrás al suelo', 'Cadera hacia la pared'], ciclo: [1, 2, 3, 3], paso: [0, 1, 2, 3], ms: 1400,
+      error: 'Levantar el talón de atrás y doblar la cadera hacia atrás. Talón pegado al suelo y el cuerpo en línea del talón a la cabeza.' },
+    puenteMarcha: { base: 'img/forja/puenteMarcha', ancha: true, fases: ['Arriba, en línea', 'Despega un pie', 'Cambia de pie'], ciclo: [1, 2, 1, 3], paso: [0, 1, 2, 3], ms: 1400,
+      error: 'Al levantar el pie, la cadera cae y se tuerce hacia ese lado. Aprieta el glúteo de la pierna apoyada y mantén la cadera alta y nivelada.' },
     sentarseLevantarse: { base: 'img/forja/sentarse', fases: ['Sentado al borde', 'Inclínate y empuja', 'De pie'], ciclo: [1, 2, 3, 2], paso: [0, 1, 1, 2], ms: 1300,
       error: 'Rodillas que se juntan hacia dentro y espalda encorvada. Empuja con las rodillas hacia fuera, en la línea de los pies, y lleva el pecho alto.' },
     puente: { base: 'img/forja/puente', fases: ['Pies apoyados', 'Sube la cadera', 'Arriba, en línea'], ciclo: [1, 2, 3, 2], paso: [0, 1, 2, 3], ms: 1300,
@@ -82,9 +116,9 @@ window.LS = window.LS || {};
 
   LS.laminaHTML = function (id, opts) {
     const L = LS.LAMINAS[id], o = opts || {};
-    if (o.mini) return `<img class="lam-mini ${o.cls || ''}" src="${src(id, 3)}" alt="" loading="lazy">`;
+    if (o.mini) return `<img class="lam-mini ${LS.LAMINAS[id].ancha ? 'ancha' : ''} ${o.cls || ''}" src="${src(id, 3)}" alt="" loading="lazy">`;
     const k = estado[id] || 0, f = L.ciclo[k];
-    return `<div class="folio" data-folio="${id}" data-k="${k}" role="img" aria-label="${L.fases.join(', ')}">
+    return `<div class="folio${L.ancha ? ' ancha' : ''}" data-folio="${id}" data-k="${k}" role="img" aria-label="${L.fases.join(', ')}">
       ${[1, 2, 3].map(n => `<img src="${src(id, n)}" alt="" class="${n === f ? 'on' : ''}" data-f="${n}">`).join('')}
       <span class="folio-fase">${L.fases[f - 1]}</span>
       <span class="folio-pausa" aria-hidden="true">❚❚</span>
@@ -93,7 +127,7 @@ window.LS = window.LS || {};
   };
   LS.laminaErrorHTML = function (id) {
     const L = LS.LAMINAS[id];
-    return `<div class="lam-error"><div class="lam-error-img"><img src="${src(id, 4)}" alt="" loading="lazy"><span class="lam-x">✗</span></div>
+    return `<div class="lam-error${L.ancha ? ' ancha' : ''}"><div class="lam-error-img"><img src="${src(id, 4)}" alt="" loading="lazy"><span class="lam-x">✗</span></div>
       <div><b>Así no</b><p>${L.error}</p></div></div>`;
   };
 

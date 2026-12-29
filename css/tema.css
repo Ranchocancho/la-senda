@@ -1449,3 +1449,10 @@ body[data-perfil="tania"] .buzonbar svg.gi { color: #d9b26a; }
 .parafam-b { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .parafam-b button { display: flex; align-items: center; gap: 8px; flex: 1 1 140px; padding: 10px 12px; border: 1px solid #c4a774; border-radius: 12px; background: #fbf4e2; font-family: inherit; font-size: 16px; color: var(--ink); }
 .parafam-b svg.gi { width: 24px; height: 24px; color: #8b2e1f; flex: none; }
+/* v83 · láminas apaisadas (ejercicios tumbados) */
+.folio.ancha { aspect-ratio: 5 / 2; max-width: 520px; }
+.folio.ancha .folio-fase { font-size: 11.5px; padding: 2px 7px; top: 6px; left: 6px; }
+.folio.ancha .folio-puntos { bottom: 5px; }
+.lam-mini.ancha { object-fit: contain; background: #f6e5d2; }
+.lam-error.ancha { flex-direction: column; align-items: stretch; }
+.lam-error.ancha .lam-error-img img { width: 100%; height: auto; aspect-ratio: 5 / 2; }
