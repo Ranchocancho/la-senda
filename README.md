@@ -284,6 +284,15 @@ Pensada para protrusión lumbar, menisco degenerativo en la rodilla derecha y so
 - **En cada receta, «🛡️ Lo que te da este plato»:** qué franjas del escudo llena, las barras de nutrientes y los ingredientes con enlace a su ficha.
 - Las pipas y semillas cuentan como frutos secos.
 
+## Novedades v87 · Forja, tanda 13 (suelo)
+- Láminas nuevas del herrero: plancha lateral en la pared, puente con los pies en la pared, dead bug empujando la pared, ángel en el suelo, cojín entre las rodillas, curl de talón boca abajo y patada atrás boca abajo (72 láminas).
+
+## Novedades v86 · Forja, tanda 12 (cardio suave)
+- Láminas nuevas del herrero: marcha en el sitio, rodillas arriba con brazos, talones al glúteo, boxeo al aire, escalador en pared, paso atrás con brazos, puñetazos al techo y equilibrio en línea (65 láminas).
+
+## Novedades v85 · Forja, tanda 11 (pared)
+- Láminas nuevas del herrero: bird-dog de pie, talón al culo de pie, patada atrás de pie, rodilla contra la pared, empujar la pared, flexiones en la pared con codos pegados, brazos en Y en la pared y ángel en la pared (57 láminas).
+
 ## Novedades v84 · Forja, tanda 10
 - Láminas nuevas del herrero: flexiones en el banco, paseo con bolsa, remo apoyado, press Pallof, nadador, puente a una pierna, deslizar el talón y basculación de pelvis (49 ejercicios con lámina).
 
